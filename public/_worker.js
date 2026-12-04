@@ -18,20 +18,64 @@
  *   - 环境变量（建议加密）PASSWORD，值为站点访问密码
  */
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
+/* -------------------------------- CORS --------------------------------- */
+/* 以前是 '*'：任何网页都能在访客浏览器里后台无限次猜这个站的口令
+ * （2026-12-04 线上实测：连发 20 次错口令，20 次全 401、0 次 429）。
+ * 现在只放行"同源"（前端和接口本来就同域）+ 本地开发，别的站点拿不到 Allow-Origin
+ * ⇒ 浏览器预检直接失败，请求根本发不出去（服务端不因缺头拒请求，挡的就是浏览器那一侧）。
+ * ⚠️ 故意不写死任何站点的域名：这个包要发给别人自建，写死会把你的域名带出去，
+ *    而且别人换成自己的域名后前端会被自己的 CORS 挡住。同源比较用的是请求自身的 Host。 */
+/* 本地开发放行只看主机名、不看端口（vite dev / preview 端口会变，写死端口反而会踩坑）：
+ * 代价是"本机任意端口的页面"也能拿到 Allow-Origin —— 但它仍要过 x-auth-password，
+ * 且前提是攻击者已经能在本机跑页面。这是刻意取舍，不是漏判。 */
+const LOCAL_ORIGIN_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
+
+const isAllowedOrigin = (origin, requestUrl) => {
+  if (!origin) return false;
+  let u;
+  try {
+    u = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+  const host = u.hostname.toLowerCase();
+  if (LOCAL_ORIGIN_HOSTS.includes(host)) return true;
+  try {
+    // 同源：Origin 的 host:port 与本次请求的完全相同（含 Pages 默认域名与自定义域）
+    if (u.host === new URL(requestUrl).host) return true;
+  } catch {
+    /* requestUrl 不合法就不放行 */
+  }
+  return false;
+};
+
+const CORS_BASE = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, x-auth-password',
   'Access-Control-Max-Age': '86400',
 };
 
+/** 所有 /api/ 响应统一过这里：按 Origin 决定给不给 Allow-Origin，并保证 Vary: Origin（防 CDN 缓存串台） */
+const withCors = (res, request) => {
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(CORS_BASE)) headers.set(k, v);
+  const vary = headers.get('Vary');
+  if (!vary) headers.set('Vary', 'Origin');
+  else if (!/origin/i.test(vary)) headers.set('Vary', `${vary}, Origin`);
+  const origin = request.headers.get('Origin');
+  if (origin && isAllowedOrigin(origin, request.url)) headers.set('Access-Control-Allow-Origin', origin);
+  else headers.delete('Access-Control-Allow-Origin');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+};
+
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', ...CORS },
+    headers: { 'Content-Type': 'application/json', ...CORS_BASE },
   });
 
-const preflight = () => new Response(null, { status: 204, headers: CORS });
+const preflight = (request) => withCors(new Response(null, { status: 204 }), request);
 
 const unauthorized = () => json({ error: 'Unauthorized' }, 401);
 
@@ -76,7 +120,7 @@ async function storageGet(request, env) {
     const data = await env.CLOUDNAV_KV.get('app_data');
     if (!data) return json({ links: [], categories: [] });
     return new Response(data, {
-      headers: { 'Content-Type': 'application/json', ...CORS },
+      headers: { 'Content-Type': 'application/json', ...CORS_BASE },
     });
   } catch (err) {
     return json({ error: 'Failed to fetch data' }, 500);
@@ -313,6 +357,12 @@ async function webdavPost(request, env) {
       return json({ error: 'Missing configuration' }, 400);
     }
 
+    // 目标必须是公网地址：以前直接把 config.url 拼进 fetchUrl，等于给拿到口令的人一个
+    // "任意地址 + 任意方法（PROPFIND/GET/PUT/DELETE）+ 任意 Basic 凭据"的服务端出口。
+    // /api/icon 一直是过 isBlockedUrl 的（见文件下方注释），这里属于漏了，补上；公网 WebDAV 不受影响。
+    const blocked = isBlockedUrl(config.url);
+    if (blocked) return json({ error: 'blocked: ' + blocked }, 400);
+
     // 目录必须以 / 结尾；文件名固定
     let baseUrl = config.url.trim();
     if (!baseUrl.endsWith('/')) baseUrl += '/';
@@ -444,7 +494,7 @@ async function webdavPost(request, env) {
  *     ⇒ 只有"服务端解析 HTML"才拿得到真图（Cloudflare 的出口也不受墙影响）。
  */
 const ICON_PAGE_TIMEOUT_MS = 6000;   // 抓首页 HTML
-const ICON_FETCH_TIMEOUT_MS = 10000; // 抓图标本体（实测 xpg.de5.net/favicon.svg 600KB 要 8 秒）
+const ICON_FETCH_TIMEOUT_MS = 10000; // 抓图标本体（有的站 favicon.svg 有 600KB，实测要 8 秒）
 const ICON_TOTAL_BUDGET_MS = 15000;  // 整个接口的总预算
 const ICON_MAX_BYTES = 2 * 1024 * 1024; // 2MB 兜底（实测有站把 /pwa.png 做成 649KB）
 const ICON_NICE_BYTES = 200 * 1024;     // 优先挑小于这个的：卡片只显示 24~48px，别为它下 600KB
@@ -590,7 +640,7 @@ async function apiIcon(request, env, ctx) {
         'Content-Type': 'application/json',
         'Cache-Control': 'public, max-age=86400',
         'X-Icon-Cache': cache ? 'miss' : 'off',
-        ...CORS,
+        ...CORS_BASE,
       },
     });
     if (cache) {
@@ -606,7 +656,7 @@ async function apiIcon(request, env, ctx) {
       'Content-Type': best.type,
       'Cache-Control': `public, max-age=${ICON_CACHE_SECONDS}, immutable`,
       'X-Icon-Cache': cache ? 'miss' : 'off',
-      ...CORS,
+      ...CORS_BASE,
     },
   });
   if (cache) {
@@ -626,39 +676,42 @@ export default {
       url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
 
     if (path.startsWith('/api/')) {
-      if (request.method === 'OPTIONS') return preflight();
+      if (request.method === 'OPTIONS') return preflight(request);
 
+      // 先把分支结果收进 res，最后统一套 CORS（withCors），避免每个 return 各写一份头
+      let res;
       switch (path) {
         case '/api/verify':
-          if (request.method === 'POST') return apiVerify(request, env);
+          if (request.method === 'POST') res = await apiVerify(request, env);
           break;
 
         case '/api/storage':
-          if (request.method === 'GET') return storageGet(request, env);
-          if (request.method === 'POST') return storagePost(request, env);
+          if (request.method === 'GET') res = await storageGet(request, env);
+          if (request.method === 'POST') res = await storagePost(request, env);
           break;
 
         case '/api/link':
-          if (request.method === 'POST') return linkPost(request, env);
+          if (request.method === 'POST') res = await linkPost(request, env);
           break;
 
         case '/api/check':
-          if (request.method === 'POST') return checkPost(request, env);
+          if (request.method === 'POST') res = await checkPost(request, env);
           break;
 
         case '/api/icon':
-          if (request.method === 'GET') return apiIcon(request, env, ctx);
+          if (request.method === 'GET') res = await apiIcon(request, env, ctx);
           break;
 
         case '/api/webdav':
-          if (request.method === 'POST') return webdavPost(request, env);
+          if (request.method === 'POST') res = await webdavPost(request, env);
           break;
 
         default:
-          return json({ error: 'Not found' }, 404);
+          return withCors(json({ error: 'Not found' }, 404), request);
       }
 
-      return json({ error: 'Method not allowed' }, 405);
+      if (!res) res = json({ error: 'Method not allowed' }, 405);
+      return withCors(res, request);
     }
 
     // 其余全部交给 Pages 静态资源（必须保留，否则整站白屏）
