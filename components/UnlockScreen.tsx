@@ -32,6 +32,8 @@ export default function UnlockScreen({ onUnlocked, siteTitle }: UnlockScreenProp
       });
       if (res.ok) {
         onUnlocked(password);
+      } else if (res.status === 429) {
+        setError('尝试次数过多，请 1 分钟后再试');
       } else {
         setError('密码错误');
       }

@@ -100,12 +100,83 @@ const authPass = (request, env) => {
   return safeEqual(request.headers.get('x-auth-password'), expected);
 };
 
+/* --------------------------- 登录失败限速 ------------------------------ */
+/* /api/verify 是唯一的密码入口：拿到口令就能读写全部书签、还能调 WebDAV，
+   而浏览器界面之外没有任何成本 ⇒ 脚本直连可以无限试（2026-12-04 外部审查第②条）。
+   存储**不能**用 KV：免费档 KV 每天只有 1,000 次写，限速计数写在请求路径上一天就打光额度。
+   这里用 Cache API（/api/icon 已经在用同一套）：不占 KV / D1 额度，同一个 IP 通常落在同一个 colo，
+   本地计数足够挡住脚本暴力。取不到 cache 时**放行**（fail-open）—— 宁可少拦一次，
+   也不能因为缓存故障把站长锁在门外。
+   已知取舍：并发请求同时读到同一个 fails 值会少计；攻击者拼命并发时计数偏小，
+   但窗口一到照样清零重算，够用。真正要挡大流量得靠 Cloudflare 面板的 Rate Limiting 规则。 */
+const VERIFY_MAX_FAILS = 10; // 每窗口允许的失败次数
+const VERIFY_WINDOW_MS = 60 * 1000; // 固定窗口 60 秒
+const VERIFY_CACHE_TTL = 120; // 缓存活得比窗口长，避免窗口边界抖动
+
+const clientIp = (request) => {
+  // 只认 Cloudflare 自己写进去的 CF-Connecting-IP（客户端伪造不了，CF 会覆盖同名头）。
+  // 不要回退到 X-Forwarded-For：那个头客户端想写什么都行，等于白送一个换身份绕限速的口子
+  //    （2026-12-04 外部审查挑出来的）。取不到就归到 unknown 一组，宁可让本地开发共用一个桶。
+  const cf = request.headers.get('CF-Connecting-IP');
+  return cf ? cf.trim() : 'unknown';
+};
+
+const sha256Short = async (text) => {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf))
+    .slice(0, 8)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+};
+
+/** 读当前窗口内这个 IP 已经错了几次（只读，不写） */
+async function readVerifyFails(request) {
+  let cache = null;
+  try {
+    cache = caches.default;
+  } catch (e) {}
+  if (!cache) return { cache: null, key: null, fails: 0 };
+  const ipHash = await sha256Short(clientIp(request));
+  const windowIdx = Math.floor(Date.now() / VERIFY_WINDOW_MS);
+  // 缓存键必须是本站 zone 的 URL（用假域名 Cache API 会静默不生效，见 /api/icon 那段注释）
+  const key = new Request(
+    new URL(`/__rate-limit/verify?w=${windowIdx}&ip=${ipHash}`, request.url).toString(),
+    { method: 'GET' }
+  );
+  let fails = 0;
+  try {
+    const hit = await cache.match(key);
+    if (hit) fails = Number(await hit.text()) || 0;
+  } catch (e) {}
+  return { cache, key, fails };
+}
+
+async function bumpVerifyFails(state) {
+  if (!state.cache || !state.key) return;
+  try {
+    await state.cache.put(
+      state.key,
+      new Response(String(state.fails + 1), {
+        headers: { 'Cache-Control': `max-age=${VERIFY_CACHE_TTL}` },
+      })
+    );
+  } catch (e) {}
+}
+
 /* ----------------------------- /api/verify ----------------------------- */
-/* 解锁界面用：body { password } → { success } */
+/* 解锁界面用：body { password } → { success }；失败超过阈值返回 429 */
 async function apiVerify(request, env) {
   try {
     const body = await request.json();
+    const state = await readVerifyFails(request);
+    if (state.fails >= VERIFY_MAX_FAILS) {
+      return new Response(JSON.stringify({ error: 'Too many attempts', retryAfter: 60 }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': '60' },
+      });
+    }
     const ok = !!env.PASSWORD && safeEqual(body.password, env.PASSWORD);
+    if (!ok) await bumpVerifyFails(state);
     return json({ success: ok }, ok ? 200 : 401);
   } catch (err) {
     return json({ error: 'Bad request' }, 400);
