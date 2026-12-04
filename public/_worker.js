@@ -359,7 +359,10 @@ async function probe(url) {
   const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
   try {
     const res = await fetch(url, {
-      redirect: 'follow',
+      // 只发一跳：isBlockedUrl 校验的就是这一个 URL，跟随后续跳转等于没校验
+      // （公网域名 302 到 169.254.169.254 / 内网地址就绕过去了）。死链检测只需要知道
+      // "对方还在不在"，3xx 本身就说明活着，所以把这个 3xx 结果直接当结果返回。
+      redirect: 'manual',
       signal: controller.signal,
       headers: {
         'User-Agent':
@@ -581,13 +584,32 @@ async function fetchIconUrl(url, timeoutMs, accept, cacheTtl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, {
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: { 'User-Agent': ICON_UA, Accept: accept },
-      // 让 Cloudflare 边缘也缓存上游响应（跨域同样有效）—— 与 Cache API 互为保险
-      cf: { cacheEverything: true, cacheTtl: cacheTtl || 3600 },
-    });
+    // 图标必须跟随 302（很多站的 favicon 是跳转过去的），所以不能像 probe() 那样一刀切 manual。
+    // 这里手动一跳一跳跟，**每一跳都重新过 isBlockedUrl** —— 否则首跳过了、302 到内网就漏了
+    // （2026-12-04 外部审查第④条）。最多 4 跳，超了当拿不到。
+    let current = url;
+    for (let hop = 0; hop < 4; hop += 1) {
+      if (isBlockedUrl(current)) return null;
+      const res = await fetch(current, {
+        redirect: 'manual',
+        signal: controller.signal,
+        headers: { 'User-Agent': ICON_UA, Accept: accept },
+        // 让 Cloudflare 边缘也缓存上游响应（跨域同样有效）—— 与 Cache API 互为保险
+        cf: { cacheEverything: true, cacheTtl: cacheTtl || 3600 },
+      });
+      const location = res.headers.get('location');
+      if (res.status >= 300 && res.status < 400 && location) {
+        if (res.body) await res.body.cancel().catch(() => {});
+        try {
+          current = new URL(location, current).toString();
+        } catch (e) {
+          return null; // Location 不是合法 URL，当拿不到
+        }
+        continue;
+      }
+      return res;
+    }
+    return null;
   } finally {
     clearTimeout(timer);
   }
@@ -598,7 +620,7 @@ async function fetchImage(url, timeoutMs) {
   try {
     const r = await fetchIconUrl(url, timeoutMs, 'image/*,*/*;q=0.8', ICON_CACHE_SECONDS);
     if (!isImageResponse(r)) {
-      if (r.body) await r.body.cancel().catch(() => {});
+      if (r && r.body) await r.body.cancel().catch(() => {});
       return null;
     }
     const buf = await r.arrayBuffer();
@@ -682,10 +704,10 @@ async function apiIcon(request, env, ctx) {
         'text/html,application/xhtml+xml,*/*;q=0.8',
         86400
       );
-      if (page.status === 200) {
+      if (page && page.status === 200) {
         const html = (await page.text()).slice(0, 300000);
         candidates.push(...collectDeclaredIcons(html, `https://${rawHost}/`, rawHost));
-      } else if (page.body) {
+      } else if (page && page.body) {
         await page.body.cancel().catch(() => {});
       }
     } catch (e) {}
