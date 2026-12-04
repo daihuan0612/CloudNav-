@@ -23,7 +23,7 @@
  * （2026-12-04 线上实测：连发 20 次错口令，20 次全 401、0 次 429）。
  * 现在只放行"同源"（前端和接口本来就同域）+ 本地开发，别的站点拿不到 Allow-Origin
  * ⇒ 浏览器预检直接失败，请求根本发不出去（服务端不因缺头拒请求，挡的就是浏览器那一侧）。
- * ⚠️ 故意不写死任何站点的域名：这个包要发给别人自建，写死会把你的域名带出去，
+ * 注意：故意不写死任何站点的域名：这个包要发给别人自建，写死会把你的域名带出去，
  *    而且别人换成自己的域名后前端会被自己的 CORS 挡住。同源比较用的是请求自身的 Host。 */
 /* 本地开发放行只看主机名、不看端口（vite dev / preview 端口会变，写死端口反而会踩坑）：
  * 代价是"本机任意端口的页面"也能拿到 Allow-Origin —— 但它仍要过 x-auth-password，
@@ -385,7 +385,7 @@ async function webdavPost(request, env) {
       method = 'PROPFIND';
       headers['Depth'] = '0';
     } else if (operation === 'upload') {
-      // ⚠️ 图床（CloudFlare-ImgBed 等）的 WebDAV 是**简化实现：PUT 不做覆盖** ——
+      // 注意：图床（CloudFlare-ImgBed 等）的 WebDAV 是**简化实现：PUT 不做覆盖** ——
       //    它把内容转手给普通上传接口，同名文件会被自动改名成 cloudnav_backup(1).json、(2).json…
       //    （图床 functions/upload/uploadTools.js 的 buildUniqueFileId 里那段 counter 逻辑）。
       //    不删旧文件的话，图库里会越堆越多；而"恢复"读的是固定名，永远只能读到**最早**那一份。
@@ -579,7 +579,7 @@ async function apiIcon(request, env, ctx) {
   try {
     cache = caches.default;
   } catch (e) {}
-  // ⚠️ 缓存键必须是本站 zone 的 URL：用假域名（icon-cache.invalid）Cache API 会静默不生效
+  // 注意：缓存键必须是本站 zone 的 URL：用假域名（icon-cache.invalid）Cache API 会静默不生效
   const cacheKey = new Request(new URL(`/api/icon?host=${encodeURIComponent(rawHost)}`, request.url).toString(), {
     method: 'GET',
   });

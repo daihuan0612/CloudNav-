@@ -17,7 +17,7 @@ import { AUTHOR_SIGNATURE, AUTHOR_REPO_URL } from '../utils/author';
  *   试过，会崩。React 删旧节点时会执行 removeChild，而那个节点已被外部移除，
  *   于是抛 NotFoundError 把整棵树带崩，反而永远恢复不了。纯 DOM 修复更可靠。
  *
- * ⚠️ 边界：这是「劝退」级防护，不是加密锁。代码在对方浏览器里运行，
+ * 注意：边界：这是「劝退」级防护，不是加密锁。代码在对方浏览器里运行，
  *    下决心的人总能绕过（比如把这段逻辑本身删掉）；
  *    真正有约束力的是 LICENSE 的署名保留条款。
  */
