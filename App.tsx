@@ -831,7 +831,7 @@ function App() {
   /** 卡片网格（2026-12-07 定稿，用户当天拍板）：手机两列小卡（只显示图标 + 标题）；
    *  sm 以上按 228px 最小宽自适应多列，并显示第二行描述。
    *  注意：别再「统一成一种」——手机一屏能看到的条目数是用户明确要求优先的。 */
-  const cardGridClass = 'grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(228px,1fr))] sm:gap-[11px]';
+  const cardGridClass = 'grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(264px,1fr))] sm:gap-3.5';
 
   /** 搜索栏。桌面端（desktop）塞在标题栏里；手机端（mobile）是标题栏下面的第二行 ——
    *  两者都在同一个 sticky 顶栏内，所以手机上滚动时搜索框一直可见。 */
@@ -998,21 +998,21 @@ function App() {
                     longPressFired.current = false;
                 }
             }}
-            className={`no-callout group relative flex items-center gap-2 sm:gap-3 px-2.5 py-2.5 sm:px-3.5 sm:py-3 bg-white dark:bg-slate-800 rounded-card border border-slate-200 dark:border-slate-700/70 shadow-card card-lift fade-up ${dragLinkId === link.id ? 'opacity-50' : ''} ${dragOverLinkId === link.id && dragLinkId && dragLinkId !== link.id ? 'ring-2 ring-blue-400 border-blue-400' : ''}`}
+            className={`no-callout group relative flex items-center gap-2.5 sm:gap-3 px-3 py-3 sm:px-4 sm:py-4 bg-white dark:bg-slate-800 rounded-card border border-slate-200 dark:border-slate-700/70 shadow-card card-lift fade-up ${dragLinkId === link.id ? 'opacity-50' : ''} ${dragOverLinkId === link.id && dragLinkId && dragLinkId !== link.id ? 'ring-2 ring-blue-400 border-blue-400' : ''}`}
             title={link.description || link.url}
         >
             {/* hover 只改边框色（.card-lift），定稿取消了渐变盖层 */}
             {/* 图标：实色暖灰底 + 墨绿字（原来是白→蓝渐变块） */}
-            <div className="relative w-7 h-7 sm:w-[34px] sm:h-[34px] text-[11px] sm:text-sm rounded-ico bg-blue-50 dark:bg-slate-700/50 text-blue-500 dark:text-blue-400 flex items-center justify-center font-bold uppercase shrink-0 overflow-hidden">
+            <div className="relative w-8 h-8 sm:w-11 sm:h-11 text-xs sm:text-base rounded-ico bg-blue-50 dark:bg-slate-700/50 text-blue-500 dark:text-blue-400 flex items-center justify-center font-bold uppercase shrink-0 overflow-hidden">
                 {iconDisplay}
             </div>
             {/* 桌面固定「标题 + 描述」两行；手机两列小卡只留标题（描述 hidden sm:block）。
                 「简约 / 详情」切换已取消，这里只有一种排版，靠断点调整。 */}
             <div className="min-w-0 flex-1">
-                <h3 className="block text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                <h3 className="block text-[13px] sm:text-base font-medium text-slate-800 dark:text-slate-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                     {link.title}
                 </h3>
-                <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                <div className="hidden sm:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate mt-1">
                     {link.description || <span className="opacity-0">.</span>}
                 </div>
             </div>
