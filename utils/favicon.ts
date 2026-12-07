@@ -61,37 +61,72 @@ export const getFaviconUrl = (url: string): string => {
   return h ? `https://${h}/favicon.ico` : '';
 };
 
-/**
- * 统一的"起始图标地址"：
- *   · data: 内嵌图 / 用户自己填的图（非第三方、不是本站 /favicon.ico）→ 直接用；
- *   · 第三方图标服务（faviconextractor、gstatic…慢或被墙）→ 换成自己的代理；
- *   · 站点自己的 /favicon.ico → 也换成代理：代理做的是同一件事，但会解析 <link rel=icon>
- *     拿到真图、还带 7 天边缘缓存（实测用户自己那批站 /favicon.ico 多半是 404 或返回 HTML，
- *     先试它等于白跑一趟）。
- */
-export const getInitialIconSrc = (linkUrl: string, storedIcon?: string): string => {
-  const stored = storedIcon || '';
-  const host = hostOf(linkUrl);
-  const isPlainFaviconIco = (() => {
-    if (!stored || stored.startsWith('data:') || !host) return false;
-    try {
-      const u = new URL(stored, 'https://placeholder.invalid');
-      return u.hostname === host && /\/favicon\.ico$/i.test(u.pathname);
-    } catch {
-      return false;
-    }
-  })();
-  if (stored.startsWith('data:')) return stored;
-  if (stored && !isThirdPartyIcon(stored) && !isPlainFaviconIco) return stored;
-  return getIconProxyUrl(linkUrl) || stored;
+/** 是不是"站点自己的 /favicon.ico"（那种地址很多站是 404 / 返回 HTML / 只有 16px，交给代理去抓真图） */
+const isPlainFaviconIco = (stored: string, host: string): boolean => {
+  if (!stored || stored.startsWith('data:') || !host) return false;
+  try {
+    const u = new URL(stored, 'https://placeholder.invalid');
+    return u.hostname === host && /\/favicon\.ico$/i.test(u.pathname);
+  } catch {
+    return false;
+  }
 };
 
-/** 存的值之后的降级链（handleIconError 就按这个顺序走） */
-const chainFor = (host: string): string[] => [
-  `/api/icon?host=${encodeURIComponent(host)}`,
-  `https://${host}/favicon.ico`,
-  `https://favicon.im/${host}`,
-];
+/**
+ * 用户自己填的绝对图标地址 → 转成服务端抓取地址。
+ *
+ * 为什么必须走服务端：用户自建站常把图标放在 `http://`（页面是 https，浏览器会按
+ * 混合内容直接拦掉），或者开了防盗链（Referer 不对就 403），或者证书有问题。
+ * 浏览器直连一律失败，表现就是「我在编辑里填了图标地址，可是它不显示」。
+ * 交给 worker 抓完再同源返回，这些坑都没了。
+ */
+const customIconProxy = (stored: string): string => {
+  if (!stored || stored.startsWith('data:') || stored.startsWith('/')) return '';
+  try {
+    const u = new URL(stored);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    return `/api/icon?url=${encodeURIComponent(u.toString())}`;
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * 一张图标的完整降级链（顺序 = 优先级），`getInitialIconSrc` 取第一个，
+ * `handleIconError` 顺着往下走。
+ *
+ *   ① 数据里的 data: 内嵌图（用户上传/生成的，最稳）
+ *   ② 用户自己填的地址：先服务端代理抓 → 再直连（绕混合内容 / 防盗链）
+ *   ③ 站点自己的 /favicon.ico、第三方小图 ⇒ 跳过，直接走④（它们本来就是糊的根源）
+ *   ④ 自家图标代理 /api/icon?host=（解析 <link rel=icon> + 边缘缓存 7 天）
+ *   ⑤ 站点直连 /favicon.ico
+ *   ⑥ favicon.im 第三方兜底
+ */
+export const iconCandidates = (linkUrl: string, storedIcon?: string): string[] => {
+  const out: string[] = [];
+  const push = (u?: string) => { if (u && !out.includes(u)) out.push(u); };
+  const stored = (storedIcon || '').trim();
+  const host = hostOf(linkUrl);
+
+  if (stored.startsWith('data:')) {
+    push(stored);
+  } else if (stored && !isThirdPartyIcon(stored) && !isPlainFaviconIco(stored, host)) {
+    push(customIconProxy(stored));
+    push(stored);
+  }
+
+  push(getIconProxyUrl(linkUrl));
+  if (host) {
+    push(`https://${host}/favicon.ico`);
+    push(`https://favicon.im/${host}`);
+  }
+  return out;
+};
+
+/** 统一的"起始图标地址" = 降级链第一项 */
+export const getInitialIconSrc = (linkUrl: string, storedIcon?: string): string => {
+  return iconCandidates(linkUrl, storedIcon)[0] || '';
+};
 
 /** 把 src 和候选地址都转成绝对 URL 再比（src 可能是 /api/icon?... 这种相对路径） */
 const sameUrl = (a: string, b: string): boolean => {
@@ -137,23 +172,22 @@ export const handleIconLoad = (e: { currentTarget: HTMLImageElement }, fallbackT
 };
 
 /**
- * <img onError> 处理器：按降级链往下走，走完就露出首字母。
+ * <img onError> 处理器：顺着降级链往下走，走完就露出首字母。
  * 入参用结构化类型（不写 React.SyntheticEvent），避免 .ts 文件里引用 React 命名空间报 TS2503。
+ *
+ * 第 4 个参数 `storedIcon` 必须传（就是 link.icon）：
+ * 用户自己填的图标地址在链的最前面，不传的话它一旦失败就会被当成"没有自定义图标"，
+ * 直接跳到站点代理 —— 表现就是「我填了图标地址，可它不显示，还是原来那个」。
  */
 export const handleIconError = (
   e: { currentTarget: HTMLImageElement },
   url: string,
-  fallbackText?: string
+  fallbackText?: string,
+  storedIcon?: string
 ) => {
   const img = e.currentTarget;
   const src = img.getAttribute('src') || '';
-  const host = hostOf(url);
-  if (!host) {
-    showFallbackChar(img, fallbackText);
-    return;
-  }
-
-  const chain = chainFor(host);
+  const chain = iconCandidates(url, storedIcon);
   const at = chain.findIndex((c) => sameUrl(c, src));
   const next = at === -1 ? chain[0] : chain[at + 1];
 

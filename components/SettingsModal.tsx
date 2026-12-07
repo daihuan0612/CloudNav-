@@ -1200,7 +1200,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                         </div>
                                         <div className="relative w-6 h-6 rounded bg-slate-100 dark:bg-slate-600 flex items-center justify-center text-xs overflow-hidden">
                                             <span aria-hidden="true" className="favicon-fallback-char select-none">{(link.title || '').charAt(0)}</span>
-                                            <img src={getInitialIconSrc(link.url, link.icon)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" onLoad={(e) => handleIconLoad(e, link.title)} onError={(e) => handleIconError(e, link.url, link.title)} />
+                                            <img src={getInitialIconSrc(link.url, link.icon)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" onLoad={(e) => handleIconLoad(e, link.title)} onError={(e) => handleIconError(e, link.url, link.title, link.icon)} />
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <div className="text-sm font-medium dark:text-slate-200 truncate">{link.title}</div>

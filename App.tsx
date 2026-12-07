@@ -961,7 +961,7 @@ function App() {
                     decoding="async"
                     className="absolute inset-0 w-full h-full object-contain"
                     onLoad={(e) => handleIconLoad(e, link.title)}
-                    onError={(e) => handleIconError(e, link.url, link.title)}
+                    onError={(e) => handleIconError(e, link.url, link.title, link.icon)}
                  />
               )}
           </>

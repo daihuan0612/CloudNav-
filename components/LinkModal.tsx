@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, Loader2, Pin, AlertTriangle, Wand2, Image as ImageIcon } from 'lucide-react';
 import { LinkItem, Category, AIConfig } from '../types';
-import { getFaviconUrl, getIconProxyUrl } from '../utils/favicon';
+import { getFaviconUrl, getIconProxyUrl, iconCandidates } from '../utils/favicon';
 import { generateLinkDescription, suggestCategory } from '../services/geminiService';
 
 interface LinkModalProps {
@@ -31,6 +31,8 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
   const [autoFetchIcon, setAutoFetchIcon] = useState(true);
   
   const [duplicateWarning, setDuplicateWarning] = useState('');
+  // 预览加载失败 → 明确告诉用户"这个地址抓不出来"，而不是默默地什么都不显示
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -56,6 +58,14 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
       setDuplicateWarning('');
     }
   }, [isOpen, initialData, prefillData, categories]);
+
+  /**
+   * 预览显示的就是"卡片上真正会显示的那张图"= 降级链第一项。
+   * 以前预览用的是输入框原值（`<img src={iconUrl}>`）：手填的 http 地址在 https 页面里会被
+   * 浏览器按混合内容拦掉，预览是空的，用户以为"填了没用"。
+   */
+  const previewSrc = iconCandidates(url, iconUrl)[0] || '';
+  useEffect(() => { setPreviewFailed(false); }, [previewSrc]);
 
   // Logic to fetch icon
   const fetchIconFromUrl = (targetUrl: string) => {
@@ -110,7 +120,13 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({ title, url, description, categoryId, pinned, icon: iconUrl });
+    // 图标地址补协议：手填 `www.xx.com/a.png` 这种没有 scheme 的，
+    // 存进去会被当成相对路径解析到本站 → 404 → 看着就是"填了没用"。
+    let finalIcon = (iconUrl || '').trim();
+    if (finalIcon && !/^(https?:|data:|\/)/i.test(finalIcon)) {
+      finalIcon = 'https://' + finalIcon;
+    }
+    onSave({ title, url, description, categoryId, pinned, icon: finalIcon });
     onClose();
   };
 
@@ -198,14 +214,14 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
              <div className="flex gap-2">
                  {/* Preview */}
                  <div className="shrink-0 w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 flex items-center justify-center overflow-hidden">
-                    {iconUrl ? (
+                    {previewSrc ? (
                          <img 
-                            src={iconUrl} 
+                            src={previewSrc} 
                             className="w-full h-full object-contain"
                             // 用 visibility 而不是 display：以前一旦某张图加载失败就把 display 设成 none，
                             // 之后改成正确的图标地址预览也永远是空的（内联样式 React 不会帮你恢复）
-                            onError={(e) => {e.currentTarget.style.visibility='hidden'}}
-                            onLoad={(e) => {e.currentTarget.style.visibility='visible'}}
+                            onError={(e) => {e.currentTarget.style.visibility='hidden'; setPreviewFailed(true);}}
+                            onLoad={(e) => {e.currentTarget.style.visibility='visible'; setPreviewFailed(false);}}
                          />
                     ) : (
                         <ImageIcon size={18} className="text-slate-400"/>
@@ -232,6 +248,12 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
              </div>
              
              {/* Checkbox */}
+             {iconUrl && previewFailed && (
+                <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                    这个地址抓不到图。常见原因：图片不存在(404) / http 链接被 https 页面拦 / 目标站开了防盗链。
+                    换成 https 的图片直链一般就好了。
+                </p>
+             )}
              <div className="mt-2 flex items-center gap-2">
                 <input 
                     type="checkbox" 

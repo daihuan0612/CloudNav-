@@ -137,7 +137,7 @@ export default function DeadLinkCheckModal({
     setPhase('checking');
     setError('');
     // 进度分开记：本地按「链接数」探（重复地址也各探一次），海外按「去重地址数」探。
-    // ⛔ 别再把两者相加当成"链接总数"显示 —— 用户看到 138 条却显示 275，会以为检测重复计数。
+    // 别再把两者相加当成"链接总数"显示 —— 用户看到 138 条却显示 275，会以为检测重复计数。
     const uniqueUrls = Array.from(new Set(links.map((l) => l.url)));
     setProgress({ localDone: 0, localTotal: links.length, remoteDone: 0, remoteTotal: uniqueUrls.length });
     const acc: Record<string, CheckResult> = {};
@@ -323,7 +323,7 @@ export default function DeadLinkCheckModal({
                       >
                         <div className="relative w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                           <span aria-hidden="true" className="favicon-fallback-char select-none">{(link.title || '').charAt(0)}</span>
-                          <img src={getInitialIconSrc(link.url, link.icon)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-contain" onLoad={(e) => handleIconLoad(e, link.title)} onError={(e) => handleIconError(e, link.url, link.title)} />
+                          <img src={getInitialIconSrc(link.url, link.icon)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-contain" onLoad={(e) => handleIconLoad(e, link.title)} onError={(e) => handleIconError(e, link.url, link.title, link.icon)} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">

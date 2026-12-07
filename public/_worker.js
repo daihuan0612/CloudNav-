@@ -580,7 +580,7 @@ const ICON_UA =
 const isImageResponse = (res) =>
   !!res && res.status === 200 && (res.headers.get('content-type') || '').toLowerCase().startsWith('image/');
 
-async function fetchIconUrl(url, timeoutMs, accept, cacheTtl) {
+async function fetchIconUrl(url, timeoutMs, accept, cacheTtl, extraHeaders) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -593,7 +593,7 @@ async function fetchIconUrl(url, timeoutMs, accept, cacheTtl) {
       const res = await fetch(current, {
         redirect: 'manual',
         signal: controller.signal,
-        headers: { 'User-Agent': ICON_UA, Accept: accept },
+        headers: Object.assign({ 'User-Agent': ICON_UA, Accept: accept }, extraHeaders || {}),
         // 让 Cloudflare 边缘也缓存上游响应（跨域同样有效）—— 与 Cache API 互为保险
         cf: { cacheEverything: true, cacheTtl: cacheTtl || 3600 },
       });
@@ -616,9 +616,9 @@ async function fetchIconUrl(url, timeoutMs, accept, cacheTtl) {
 }
 
 /** 抓一张图并校验（必须是图片、不超上限）；不合格返回 null */
-async function fetchImage(url, timeoutMs) {
+async function fetchImage(url, timeoutMs, extraHeaders) {
   try {
-    const r = await fetchIconUrl(url, timeoutMs, 'image/*,*/*;q=0.8', ICON_CACHE_SECONDS);
+    const r = await fetchIconUrl(url, timeoutMs, 'image/*,*/*;q=0.8', ICON_CACHE_SECONDS, extraHeaders);
     if (!isImageResponse(r)) {
       if (r && r.body) await r.body.cancel().catch(() => {});
       return null;
@@ -659,8 +659,77 @@ function collectDeclaredIcons(html, baseUrl, host) {
   return [...new Set(found.map((f) => f.url))];
 }
 
+/**
+ * /api/icon?url=<绝对地址> —— 抓用户**自己填的**图标地址。
+ *
+ * 为什么要走服务端而不是让浏览器直连：
+ *   · 自建站常只给 http：https 页面加载 http 图片 = 混合内容，浏览器直接拦掉；
+ *   · 很多站开了防盗链：Referer 不是自家域名就 403；
+ *   · 证书不规整（自签 / 过期）时浏览器也加载不了，服务端 fetch 反而能拿到。
+ * 三种情况在用户眼里都一样：「我在编辑里填了图标地址，可它就是不显示」。
+ *
+ * 安全：只接受 http/https；每一跳都过 isBlockedUrl（内网 / 回环 / 云元数据地址一律拦），
+ * 只回图片类型，失败给 404 —— 跟 /api/icon?host= 的口径一致。
+ */
+async function apiIconDirect(rawUrl, request, ctx) {
+  let target;
+  try {
+    target = new URL(rawUrl);
+  } catch (e) {
+    return json({ error: 'Bad url' }, 400);
+  }
+  if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+    return json({ error: 'Bad url' }, 400);
+  }
+  const blocked = isBlockedUrl(target.toString());
+  if (blocked) return json({ error: 'blocked: ' + blocked }, 400);
+
+  let cache = null;
+  try {
+    cache = caches.default;
+  } catch (e) {}
+  const abs = target.toString();
+  const cacheKey = new Request(new URL(`/api/icon?url=${encodeURIComponent(abs)}`, request.url).toString(), {
+    method: 'GET',
+  });
+  if (cache) {
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) {
+        const h = new Response(hit.body, hit);
+        h.headers.set('X-Icon-Cache', 'hit');
+        return h;
+      }
+    } catch (e) {}
+  }
+
+  // 带上 Referer=目标站首页：绕过最常见的防盗链判定
+  const got = await fetchImage(abs, ICON_FETCH_TIMEOUT_MS, { Referer: target.origin + '/' });
+  if (!got) return json({ error: 'No icon' }, 404);
+
+  const out = new Response(got.buf, {
+    headers: {
+      'Content-Type': got.type,
+      'Cache-Control': `public, max-age=${ICON_CACHE_SECONDS}, immutable`,
+      'X-Icon-Cache': cache ? 'miss' : 'off',
+      ...CORS_BASE,
+    },
+  });
+  if (cache) {
+    try {
+      ctx.waitUntil(cache.put(cacheKey, out.clone()));
+    } catch (e) {}
+  }
+  return out;
+}
+
 async function apiIcon(request, env, ctx) {
-  const rawHost = (new URL(request.url).searchParams.get('host') || '').trim().toLowerCase();
+  const requestParams = new URL(request.url).searchParams;
+  // 用户自填地址优先：`?url=` 走直抓，`?host=` 走"找这个站的图标"
+  const rawIconUrl = (requestParams.get('url') || '').trim();
+  if (rawIconUrl) return apiIconDirect(rawIconUrl, request, ctx);
+
+  const rawHost = (requestParams.get('host') || '').trim().toLowerCase();
   // 只接受纯主机名（不要协议/路径/端口/IP），并复用 /api/check 那套内网拦截
   if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(rawHost)) {
     return json({ error: 'Bad host' }, 400);
