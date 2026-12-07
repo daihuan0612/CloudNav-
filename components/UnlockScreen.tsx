@@ -48,10 +48,10 @@ export default function UnlockScreen({ onUnlocked, siteTitle }: UnlockScreenProp
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-900">
       <div className="w-full max-w-[320px]">
         <div className="mb-7 text-center">
-          <h1 className="text-[22px] font-bold tracking-tight leading-snug break-words text-slate-800 dark:text-slate-100">
+          <h1 className="font-serif text-[22px] leading-snug break-words text-slate-900 dark:text-slate-100">
             {title}
           </h1>
-          <div className="mx-auto mt-3 h-[3px] w-10 rounded-full bg-gradient-to-r from-blue-500 to-violet-500" />
+          <div className="mx-auto mt-3 h-[3px] w-10 rounded-full bg-blue-600 dark:bg-blue-400" />
         </div>
         <input
           type="password"
@@ -60,12 +60,12 @@ export default function UnlockScreen({ onUnlocked, siteTitle }: UnlockScreenProp
           onKeyDown={(e) => e.key === 'Enter' && submit()}
           placeholder="密码"
           autoFocus
-          className="w-full px-4 py-3 bg-white/80 dark:bg-slate-800/80 backdrop-blur border border-slate-200/70 dark:border-slate-700/60 rounded-xl text-sm dark:text-white placeholder-slate-400 outline-none transition-all duration-200 focus:ring-2 focus:ring-blue-500/40 focus:shadow-glow"
+          className="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-card text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 outline-none transition-colors duration-200 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25"
         />
         <button
           onClick={submit}
           disabled={loading || !password}
-          className="mt-3 w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-3 rounded-xl text-sm font-medium shadow-lg shadow-blue-500/30 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
+          className="btn-primary mt-3 w-full flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-3 rounded-full text-sm font-medium transition-colors duration-200"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : '解锁'}
         </button>

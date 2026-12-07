@@ -4,7 +4,7 @@ import {
   Search, Plus, Upload, Moon, Sun, Menu, 
   Trash2, Edit2, Loader2, Cloud, CheckCircle2, AlertCircle,
   Pin, Settings, Lock, CloudCog,
-  QrCode, Copy, LayoutGrid, List, ArrowRight, Activity
+  QrCode, Copy, ArrowRight, Activity
 } from 'lucide-react';
 import { 
     LinkItem, Category, DEFAULT_CATEGORIES, INITIAL_LINKS, 
@@ -828,10 +828,10 @@ function App() {
 
   // --- Render Components ---
 
-  /** 卡片网格：手机（<640px）固定一行两个小卡片；sm 以上恢复原来的自适应多列 */
-  const cardGridClass = siteSettings.cardStyle === 'simple'
-      ? 'grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]'
-      : 'grid grid-cols-2 gap-3 sm:gap-5 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]';
+  /** 卡片网格（2026-12-07 定稿，用户当天拍板）：手机两列小卡（只显示图标 + 标题）；
+   *  sm 以上按 228px 最小宽自适应多列，并显示第二行描述。
+   *  注意：别再「统一成一种」——手机一屏能看到的条目数是用户明确要求优先的。 */
+  const cardGridClass = 'grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(228px,1fr))] sm:gap-[11px]';
 
   /** 搜索栏。桌面端（desktop）塞在标题栏里；手机端（mobile）是标题栏下面的第二行 ——
    *  两者都在同一个 sticky 顶栏内，所以手机上滚动时搜索框一直可见。 */
@@ -842,8 +842,8 @@ function App() {
           `font-medium rounded-full transition-all duration-200 ${isMobile ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm'} ${
               searchMode === mode
                   ? (mode === 'external'
-                      ? 'bg-white dark:bg-slate-600 text-blue-600 dark:text-blue-400 shadow-md'
-                      : 'bg-white dark:bg-slate-600 text-slate-900 dark:text-white shadow-md')
+                      ? 'bg-blue-50 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400'
+                      : 'bg-blue-50 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400')
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
           }`;
 
@@ -852,7 +852,7 @@ function App() {
             ? 'sm:hidden flex items-center gap-2 px-4 pb-3'
             : 'relative w-full max-w-xl hidden sm:flex items-center gap-3'}>
             {/* 站内 / 站外 切换 */}
-            <div className="bg-slate-100/80 dark:bg-slate-700/70 p-1 rounded-full flex items-center shrink-0 shadow-inner">
+            <div className="bg-slate-100 dark:bg-slate-800 p-1 rounded-full flex items-center shrink-0">
                 <button onClick={() => setSearchMode('local')} className={pillClass('local')}>站内</button>
                 <button onClick={() => setSearchMode('external')} className={pillClass('external')}>站外</button>
             </div>
@@ -861,7 +861,7 @@ function App() {
             {searchMode === 'external' && (
                 <button
                     onClick={() => setIsSearchSettingsOpen(true)}
-                    className={`${isMobile ? 'p-1.5' : 'p-2'} text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors shrink-0`}
+                    className={`${isMobile ? 'p-1.5' : 'p-2'} text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors shrink-0`}
                     title="管理搜索引擎"
                 >
                     <Settings size={isMobile ? 16 : 18} />
@@ -876,7 +876,7 @@ function App() {
                     placeholder={searchMode === 'local' ? "搜索书签..." : `在 ${activeExternalEngine?.name} 搜索...`}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full ${isMobile ? 'pl-9 pr-9 py-2' : 'pl-10 pr-4 py-2'} bg-white/70 dark:bg-slate-700/40 hover:bg-white dark:hover:bg-slate-700/70 border border-slate-200/70 dark:border-slate-600/40 rounded-full text-sm dark:text-white placeholder-slate-400 outline-none transition-all duration-200 focus:bg-white dark:focus:bg-slate-700/90 focus:ring-2 focus:ring-blue-500/40 focus:shadow-glow`}
+                    className={`w-full ${isMobile ? 'pl-9 pr-9 py-2' : 'pl-10 pr-4 py-2'} bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors duration-200 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25`}
                 />
                 <div className="absolute left-3 text-slate-400 pointer-events-none flex items-center gap-2">
                     {searchMode === 'local' ? (
@@ -890,7 +890,7 @@ function App() {
 
                 {/* Visual Indicator for Search */}
                 {searchQuery && (
-                    <button type="submit" className="absolute right-2 p-1.5 bg-blue-100 dark:bg-blue-900/40 text-blue-600 rounded-full hover:bg-blue-200 transition-colors">
+                    <button type="submit" className="absolute right-2 p-1.5 bg-blue-50 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 rounded-full hover:bg-blue-100 dark:hover:bg-blue-400/25 transition-colors">
                         <ArrowRight size={14} />
                     </button>
                 )}
@@ -959,7 +959,7 @@ function App() {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="absolute inset-0 m-auto w-6 h-6 sm:w-7 sm:h-7 object-contain"
+                    className="absolute inset-0 m-auto w-5 h-5 sm:w-6 sm:h-6 object-contain"
                     onLoad={(e) => handleIconLoad(e, link.title)}
                     onError={(e) => handleIconError(e, link.url, link.title)}
                  />
@@ -967,8 +967,6 @@ function App() {
           </>
       );
       
-      const isSimple = siteSettings.cardStyle === 'simple';
-
       return (
         <a
             key={link.id}
@@ -1000,24 +998,24 @@ function App() {
                     longPressFired.current = false;
                 }
             }}
-            className={`no-callout group relative flex flex-col ${isSimple ? 'p-2.5 sm:p-3' : 'p-3 sm:p-5'} bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/60 dark:border-slate-700/50 shadow-card card-lift fade-up ${dragLinkId === link.id ? 'opacity-50' : ''} ${dragOverLinkId === link.id && dragLinkId && dragLinkId !== link.id ? 'ring-2 ring-blue-400 border-blue-400' : ''}`}
+            className={`no-callout group relative flex items-center gap-2 sm:gap-3 px-2.5 py-2.5 sm:px-3.5 sm:py-3 bg-white dark:bg-slate-800 rounded-card border border-slate-200 dark:border-slate-700/70 shadow-card card-lift fade-up ${dragLinkId === link.id ? 'opacity-50' : ''} ${dragOverLinkId === link.id && dragLinkId && dragLinkId !== link.id ? 'ring-2 ring-blue-400 border-blue-400' : ''}`}
             title={link.description || link.url}
         >
-            {/* hover 渐变盖层（对齐老站 site-card::before） */}
-            <div aria-hidden="true" className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/10 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-            <div className={`relative flex items-center gap-2 sm:gap-3 ${isSimple ? '' : 'mb-2'} pr-1 sm:pr-6`}>
-                <div className={`relative ${isSimple ? 'w-7 h-7 text-xs sm:w-8 sm:h-8 sm:text-sm' : 'w-9 h-9 text-base sm:w-12 sm:h-12 sm:text-xl'} rounded-xl bg-gradient-to-br from-white to-blue-50 dark:from-slate-700 dark:to-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold uppercase shrink-0 overflow-hidden ring-1 ring-slate-200/60 dark:ring-slate-600/50 transition-all duration-200 group-hover:scale-105`}>
-                    {iconDisplay}
-                </div>
-                <h3 className="font-medium text-sm sm:text-base text-slate-800 dark:text-slate-200 truncate flex-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+            {/* hover 只改边框色（.card-lift），定稿取消了渐变盖层 */}
+            {/* 图标：实色暖灰底 + 墨绿字（原来是白→蓝渐变块） */}
+            <div className="relative w-7 h-7 sm:w-[34px] sm:h-[34px] text-[11px] sm:text-sm rounded-ico bg-blue-50 dark:bg-slate-700/50 text-blue-500 dark:text-blue-400 flex items-center justify-center font-bold uppercase shrink-0 overflow-hidden">
+                {iconDisplay}
+            </div>
+            {/* 桌面固定「标题 + 描述」两行；手机两列小卡只留标题（描述 hidden sm:block）。
+                「简约 / 详情」切换已取消，这里只有一种排版，靠断点调整。 */}
+            <div className="min-w-0 flex-1">
+                <h3 className="block text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                     {link.title}
                 </h3>
-            </div>
-            {!isSimple && (
-                <div className="hidden sm:block text-sm text-slate-500 dark:text-slate-400 line-clamp-1 h-5 w-full overflow-hidden">
+                <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                     {link.description || <span className="opacity-0">.</span>}
                 </div>
-            )}
+            </div>
         </a>
       );
   };
@@ -1038,18 +1036,13 @@ function App() {
 
   return (
     <div className="flex h-screen overflow-hidden text-slate-900 dark:text-slate-50 relative bg-slate-50 dark:bg-slate-900">
-      {/* 背景光斑装饰 */}
-      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-40 -left-32 w-[520px] h-[520px] rounded-full bg-blue-400/15 dark:bg-blue-500/10 blur-3xl" />
-        <div className="absolute top-1/4 -right-44 w-[560px] h-[560px] rounded-full bg-purple-400/12 dark:bg-purple-500/10 blur-3xl" />
-        <div className="absolute bottom-0 left-1/3 w-[460px] h-[340px] rounded-full bg-indigo-300/12 dark:bg-indigo-500/10 blur-3xl" />
-      </div>
+      {/* 背景光斑装饰：定稿删掉（无渐变 / 无发光 / 无毛玻璃） */}
       
       {/* Right Click Context Menu */}
       {contextMenu && (
           <div 
              ref={contextMenuRef}
-             className="fixed z-[9999] bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-100 dark:border-slate-600 w-44 py-2 flex flex-col animate-in fade-in zoom-in duration-100 overflow-hidden"
+             className="fixed z-[9999] bg-white dark:bg-slate-800 rounded-card shadow-xl border border-slate-200 dark:border-slate-700 w-44 py-2 flex flex-col animate-in fade-in zoom-in duration-100 overflow-hidden"
              style={{ top: contextMenu.y, left: contextMenu.x }}
              onClick={(e) => e.stopPropagation()}
              onContextMenu={(e) => e.preventDefault()}
@@ -1077,16 +1070,16 @@ function App() {
       {/* QR Code Modal */}
       {qrCodeLink && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setQrCodeLink(null)}>
-              <div className="bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 animate-in zoom-in duration-200" onClick={e => e.stopPropagation()}>
-                  <h3 className="font-bold text-lg text-slate-800">{qrCodeLink.title}</h3>
-                  <div className="p-2 border border-slate-200 rounded-lg">
+              <div className="bg-white dark:bg-slate-800 p-6 rounded-card shadow-xl border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-4 animate-in zoom-in duration-200" onClick={e => e.stopPropagation()}>
+                  <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100">{qrCodeLink.title}</h3>
+                  <div className="p-2 border border-slate-200 dark:border-slate-700 rounded-item bg-white">
                     <img 
                         src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrCodeLink.url)}`} 
                         alt="QR Code" 
                         className="w-48 h-48"
                     />
                   </div>
-                  <p className="text-xs text-slate-500 max-w-[200px] truncate">{qrCodeLink.url}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-[200px] truncate">{qrCodeLink.url}</p>
               </div>
           </div>
       )}
@@ -1163,7 +1156,7 @@ function App() {
       {/* Sidebar Mobile Overlay */}
       {sidebarOpen && (
         <div 
-          className="fixed inset-0 z-20 bg-black/50 lg:hidden backdrop-blur-sm"
+          className="fixed inset-0 z-20 bg-black/50 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -1171,39 +1164,39 @@ function App() {
       {/* Sidebar */}
       <aside 
         className={`
-          fixed lg:static inset-y-0 left-0 z-30 w-64 transform transition-transform duration-300 ease-in-out
-          bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border-r border-slate-200/60 dark:border-slate-700/60 flex flex-col
+          fixed lg:static inset-y-0 left-0 z-30 w-[238px] transform transition-transform duration-300 ease-in-out
+          bg-slate-100 dark:bg-slate-950 flex flex-col
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
       >
-        <div className="h-16 flex items-center px-6 border-b border-slate-200/60 dark:border-slate-700/60 shrink-0 gap-3">
-             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-blue-500/30 overflow-hidden ring-1 ring-white/20">
+        <div className="flex items-center px-3 pt-5 pb-4 shrink-0 gap-2.5">
+             <div className="w-6 h-6 rounded-ico bg-blue-600 dark:bg-blue-400 text-white dark:text-slate-900 flex items-center justify-center font-bold text-xs overflow-hidden">
                  {siteSettings.favicon ? (
                     <img src={siteSettings.favicon} alt="" className="w-full h-full object-cover" />
                  ) : (
                     "C"
                  )}
              </div>
-            <span className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent truncate">
+            <span className="font-serif text-lg text-slate-800 dark:text-slate-100 truncate">
               {siteSettings.navTitle || DEFAULT_SITE_TITLE}
             </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-1 scrollbar-hide">
+        <div className="flex-1 overflow-y-auto p-3 space-y-1 scrollbar-hide">
             <button
               onClick={() => scrollToCategory('all')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-item transition-colors duration-200 ${
                 activeCategory === 'all' 
-                  ? 'bg-gradient-to-r from-blue-500/12 to-indigo-500/8 dark:from-blue-500/15 dark:to-indigo-500/10 text-blue-600 dark:text-blue-400 font-medium shadow-sm ring-1 ring-blue-500/20' 
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-700/60'
+                  ? 'bg-blue-50 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 font-medium' 
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70'
               }`}
             >
-              <div className="p-1"><Icon name="LayoutGrid" size={18} /></div>
+              <div className="p-1"><Icon name="LayoutGrid" size={19} /></div>
               <span>全部链接</span>
             </button>
             
-            <div className="flex items-center justify-between pt-4 pb-2 px-4">
-               <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">分类目录</span>
+            <div className="flex items-center justify-between pt-4 pb-2 px-2.5">
+               <span className="text-[11px] text-slate-400 tracking-[.05em]">分类目录</span>
                <button 
                   onClick={() => { if(!authToken) setIsAuthOpen(true); else setIsCatManagerOpen(true); }}
                   className="p-1 text-slate-400 hover:text-blue-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded"
@@ -1221,13 +1214,13 @@ function App() {
                   <button
                     key={cat.id}
                     onClick={() => scrollToCategory(cat.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 group ${
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-item transition-colors duration-200 group ${
                       activeCategory === cat.id 
-                        ? 'bg-gradient-to-r from-blue-500/12 to-indigo-500/8 dark:from-blue-500/15 dark:to-indigo-500/10 text-blue-600 dark:text-blue-400 font-medium shadow-sm ring-1 ring-blue-500/20' 
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-700/60'
+                        ? 'bg-blue-50 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 font-medium' 
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/70'
                     }`}
                   >
-                    <div className={`p-1.5 rounded-lg transition-all duration-200 flex items-center justify-center ${activeCategory === cat.id ? 'bg-gradient-to-br from-blue-500/15 to-indigo-500/15 dark:from-blue-500/25 dark:to-indigo-500/20 scale-105' : 'bg-slate-100/80 dark:bg-slate-800/80'}`}>
+                    <div className={`p-1 rounded-ico flex items-center justify-center ${activeCategory === cat.id ? 'bg-blue-100/70 dark:bg-blue-400/20' : 'bg-slate-200/60 dark:bg-slate-800/80'}`}>
                       {isLocked ? <Lock size={16} className="text-amber-500" /> : (isEmoji ? <span className="text-base leading-none">{cat.icon}</span> : <Icon name={cat.icon} size={16} />)}
                     </div>
                     <span className="truncate flex-1 text-left">{cat.name}</span>
@@ -1237,11 +1230,11 @@ function App() {
             })}
         </div>
 
-        <div className="p-4 border-t border-slate-200/60 dark:border-slate-700/60 bg-white/40 dark:bg-slate-800/40 backdrop-blur-md shrink-0">
+        <div className="p-3 mt-2 border-t border-slate-200 dark:border-slate-800 shrink-0">
             <div className="grid grid-cols-4 gap-2 mb-2">
                 <button 
                     onClick={() => { if(!authToken) setIsAuthOpen(true); else setIsImportModalOpen(true); }}
-                    className="flex flex-col items-center justify-center gap-1 p-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded-xl border border-slate-200/70 dark:border-slate-600/60 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-blue-300/60 dark:hover:border-blue-500/30"
+                    className="flex flex-col items-center justify-center gap-1 p-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 rounded-item border border-slate-200 dark:border-slate-700 transition-colors duration-200 hover:border-blue-500/60 dark:hover:border-blue-400/40"
                     title="导入书签"
                 >
                     <Upload size={14} />
@@ -1249,7 +1242,7 @@ function App() {
                 </button>
                 <button 
                     onClick={() => { if(!authToken) setIsAuthOpen(true); else setIsBackupModalOpen(true); }}
-                    className="flex flex-col items-center justify-center gap-1 p-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded-xl border border-slate-200/70 dark:border-slate-600/60 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-blue-300/60 dark:hover:border-blue-500/30"
+                    className="flex flex-col items-center justify-center gap-1 p-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 rounded-item border border-slate-200 dark:border-slate-700 transition-colors duration-200 hover:border-blue-500/60 dark:hover:border-blue-400/40"
                     title="备份与恢复"
                 >
                     <CloudCog size={14} />
@@ -1257,7 +1250,7 @@ function App() {
                 </button>
                 <button 
                     onClick={() => { if(!authToken) setIsAuthOpen(true); else setIsDeadLinkCheckOpen(true); }}
-                    className="flex flex-col items-center justify-center gap-1 p-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded-xl border border-slate-200/70 dark:border-slate-600/60 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-blue-300/60 dark:hover:border-blue-500/30"
+                    className="flex flex-col items-center justify-center gap-1 p-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 rounded-item border border-slate-200 dark:border-slate-700 transition-colors duration-200 hover:border-blue-500/60 dark:hover:border-blue-400/40"
                     title="死链检测"
                 >
                     <Activity size={14} />
@@ -1265,7 +1258,7 @@ function App() {
                 </button>
                 <button 
                     onClick={() => setIsSettingsModalOpen(true)}
-                    className="flex flex-col items-center justify-center gap-1 p-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded-xl border border-slate-200/70 dark:border-slate-600/60 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-blue-300/60 dark:hover:border-blue-500/30"
+                    className="flex flex-col items-center justify-center gap-1 p-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 rounded-item border border-slate-200 dark:border-slate-700 transition-colors duration-200 hover:border-blue-500/60 dark:hover:border-blue-400/40"
                     title="AI 设置"
                 >
                     <Settings size={14} />
@@ -1291,7 +1284,7 @@ function App() {
           ref={mainRef}
           className="flex-1 flex flex-col h-full overflow-y-auto relative scroll-smooth"
       >
-        <header className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/50 sticky top-0 z-30 shrink-0">
+        <header className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shrink-0">
           <div className="h-16 px-4 lg:px-8 flex items-center justify-between">
           <div className="flex items-center gap-4 flex-1 min-w-0">
             <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 -ml-2 text-slate-600 dark:text-slate-300">
@@ -1303,36 +1296,21 @@ function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden md:flex bg-slate-100 dark:bg-slate-700 rounded-lg p-1 mr-2">
-                <button 
-                    onClick={() => authToken && updateData(links, categories, { ...siteSettings, cardStyle: 'simple' })}
-                    title="简约模式"
-                    className={`p-1.5 rounded transition-all ${siteSettings.cardStyle === 'simple' ? 'bg-white dark:bg-slate-600 shadow text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
-                >
-                    <LayoutGrid size={16} />
-                </button>
-                <button 
-                    onClick={() => authToken && updateData(links, categories, { ...siteSettings, cardStyle: 'detailed' })}
-                    title="详情模式"
-                    className={`p-1.5 rounded transition-all ${siteSettings.cardStyle === 'detailed' ? 'bg-white dark:bg-slate-600 shadow text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
-                >
-                    <List size={16} />
-                </button>
-            </div>
+            {/* 「简约 / 详情」切换已取消：卡片固定「标题 + 描述」两行（types 里的 cardStyle 字段保留，仅为兼容旧备份导入） */}
 
-            <button onClick={toggleTheme} className="p-2 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button onClick={toggleTheme} className="p-2 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
 
             {!authToken && (
-                <button onClick={() => setIsAuthOpen(true)} className="hidden sm:flex items-center gap-2 bg-slate-200 dark:bg-slate-700 px-3 py-1.5 rounded-full text-xs font-medium">
+                <button onClick={() => setIsAuthOpen(true)} className="hidden sm:flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-blue-500 hover:text-blue-600 dark:hover:border-blue-400 dark:hover:text-blue-400 transition-colors">
                     <Cloud size={14} /> 登录
                 </button>
             )}
 
             <button
               onClick={() => { if(!authToken) setIsAuthOpen(true); else { setEditingLink(undefined); setIsModalOpen(true); }}}
-              className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-3 py-2 rounded-full text-sm font-medium shadow-lg shadow-blue-500/30 transition-all duration-200 hover:shadow-blue-500/40 hover:-translate-y-0.5 active:translate-y-0"
+              className="btn-primary flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-colors duration-200"
             >
               <Plus size={16} /> <span className="hidden sm:inline">添加</span>
             </button>
@@ -1343,15 +1321,24 @@ function App() {
           {renderSearchBar('mobile')}
         </header>
 
-        <div className="p-3 sm:p-4 lg:p-8 space-y-6 sm:space-y-8">
+        <div className="px-4 sm:px-6 lg:px-9 pt-5 pb-16 space-y-7">
+
+            {/* 大标题问候语 + 一行统计：定稿加的，让首屏有层级（衬线标题） */}
+            <div>
+                <h1 className="font-serif text-[22px] sm:text-[28px] leading-tight text-slate-900 dark:text-slate-50">今天想去哪儿？</h1>
+                <p className="mt-1.5 text-[13px] text-slate-500 dark:text-slate-400">
+                    共 {links.length} 个链接 · {categories.length} 个分类 · {authToken ? '已同步' : '离线'}
+                </p>
+            </div>
             
             {pinnedLinks.length > 0 && !searchQuery && (
                 <section>
-                    <div className="flex items-center gap-2 mb-4">
-                        <Pin size={16} className="text-blue-500 fill-blue-500" />
-                        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="flex items-baseline gap-3 mb-3.5">
+                        <h2 className="flex items-center gap-2.5 font-serif text-[17px] font-normal text-slate-800 dark:text-slate-100">
+                            <span className="cat-dot"></span>
                             置顶 / 常用
                         </h2>
+                        <span className="text-xs text-slate-400">{pinnedLinks.length} 个</span>
                     </div>
                     <div className={cardGridClass}>
                         {pinnedLinks.map(link => renderLinkCard(link))}
@@ -1373,19 +1360,20 @@ function App() {
 
                 return (
                     <section key={cat.id} id={`cat-${cat.id}`} className="scroll-mt-24">
-                        <div className="flex items-center gap-3 mb-4 pb-2 border-b border-slate-200/50 dark:border-slate-800">
-                             <span className="cat-bar"></span>
-                             <div className="text-slate-400">
-                                {cat.icon && cat.icon.length <= 4 && !/^[a-zA-Z]+$/.test(cat.icon) ? <span className="text-lg">{cat.icon}</span> : <Icon name={cat.icon} size={20} />}
+                        <div className="flex items-baseline gap-3 mb-3.5">
+                             <div className="text-slate-400 self-center">
+                                {cat.icon && cat.icon.length <= 4 && !/^[a-zA-Z]+$/.test(cat.icon) ? <span className="text-base">{cat.icon}</span> : <Icon name={cat.icon} size={18} />}
                              </div>
-                             <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">
+                             <h2 className="flex items-center gap-2.5 font-serif text-[17px] font-normal text-slate-800 dark:text-slate-100">
+                                 <span className="cat-dot"></span>
                                  {cat.name}
                              </h2>
-                             {isLocked && <Lock size={16} className="text-amber-500" />}
+                             {isLocked && <Lock size={14} className="text-amber-500 self-center" />}
+                             {!isLocked && <span className="text-xs text-slate-400">{catLinks.length} 个</span>}
                         </div>
                         
                         {isLocked ? (
-                             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 p-8 flex flex-col items-center justify-center text-center">
+                             <div className="bg-white dark:bg-slate-800 rounded-card border border-slate-200 dark:border-slate-700 p-8 flex flex-col items-center justify-center text-center">
                                 <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center mb-4 text-amber-600 dark:text-amber-400">
                                     <Lock size={24} />
                                 </div>
@@ -1393,7 +1381,7 @@ function App() {
                                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">该分类已加密，需要验证密码才能查看内容</p>
                                 <button 
                                     onClick={() => setCatAuthModalData(cat)}
-                                    className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium transition-colors"
+                                    className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-item text-sm font-medium transition-colors"
                                 >
                                     输入密码解锁
                                 </button>
@@ -1418,12 +1406,14 @@ function App() {
             {/* 孤儿书签（分类已不存在）：单独一块，避免数据"看不见" */}
             {orphanLinks.length > 0 && (
                 <section id="cat-__orphan" className="scroll-mt-24">
-                    <div className="flex items-center gap-3 mb-4 pb-2 border-b border-slate-200/50 dark:border-slate-800">
-                        <span className="cat-bar"></span>
-                        <div className="text-slate-400">
-                            <Icon name="Folder" size={20} />
+                    <div className="flex items-baseline gap-3 mb-3.5">
+                        <div className="text-slate-400 self-center">
+                            <Icon name="Folder" size={18} />
                         </div>
-                        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">未分类</h2>
+                        <h2 className="flex items-center gap-2.5 font-serif text-[17px] font-normal text-slate-800 dark:text-slate-100">
+                            <span className="cat-dot"></span>
+                            未分类
+                        </h2>
                         <span className="text-xs text-slate-400">{orphanLinks.length} 个</span>
                     </div>
                     <div className={cardGridClass}>
@@ -1434,10 +1424,10 @@ function App() {
 
             {/* Empty State for Local Search */}
             {searchQuery && searchMode === 'local' && searchResults.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+                <div className="flex flex-col items-center justify-center py-20 text-slate-500 dark:text-slate-400">
                     <Search size={40} className="opacity-30 mb-4" />
                     <p>没有找到相关内容</p>
-                    <button onClick={() => setIsModalOpen(true)} className="mt-4 text-blue-500 hover:underline">添加一个?</button>
+                    <button onClick={() => setIsModalOpen(true)} className="mt-4 text-blue-600 dark:text-blue-400 hover:underline">添加一个?</button>
                 </div>
             )}
 

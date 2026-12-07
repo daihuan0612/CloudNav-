@@ -102,7 +102,7 @@ const SearchSettingsModal: React.FC<SearchSettingsModalProps> = ({
             
             {/* List */}
             <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase">选择默认搜索引擎</label>
+                <label className="text-[11px] text-slate-500 dark:text-slate-400">选择默认搜索引擎</label>
                 {engines.map(engine => (
                     <div 
                         key={engine.id}
@@ -142,7 +142,7 @@ const SearchSettingsModal: React.FC<SearchSettingsModalProps> = ({
             {/* Add New */}
             <div className="p-4 bg-slate-50 dark:bg-slate-700/30 rounded-xl border border-slate-200 dark:border-slate-600 space-y-4">
                 <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-slate-500 uppercase">添加新引擎</label>
+                    <label className="text-[11px] text-slate-500 dark:text-slate-400">添加新引擎</label>
                 </div>
                 
                 <div className="space-y-3">
@@ -202,7 +202,7 @@ const SearchSettingsModal: React.FC<SearchSettingsModalProps> = ({
                              <button
                                 type="button"
                                 onClick={() => fetchIconFromUrl(newUrl)}
-                                className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-colors"
+                                className="btn-primary px-3 py-2 rounded-item text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-colors"
                              >
                                 <Wand2 size={14} /> <span className="hidden sm:inline">获取</span>
                              </button>
@@ -227,7 +227,7 @@ const SearchSettingsModal: React.FC<SearchSettingsModalProps> = ({
                     <button 
                         onClick={handleAdd}
                         disabled={!newName || !newUrl}
-                        className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        className="btn-primary w-full px-4 py-2 rounded-item text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     >
                         <Plus size={16} /> 添加搜索引擎
                     </button>

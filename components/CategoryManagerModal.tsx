@@ -213,7 +213,7 @@ const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({
                                     <option key={c.id} value={c.id}>{c.name}</option>
                                 ))}
                             </select>
-                            <button onClick={executeMerge} className="text-xs bg-blue-600 text-white px-2 py-1 rounded">确认</button>
+                            <button onClick={executeMerge} className="btn-primary text-xs px-2 py-1 rounded">确认</button>
                             <button onClick={() => setMergingCatId(null)} className="text-xs text-slate-500 px-2 py-1">取消</button>
                         </div>
                     ) : (
@@ -262,7 +262,7 @@ const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({
         </div>
 
         <div className="p-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-           <label className="text-xs font-semibold text-slate-500 uppercase mb-2 block">添加新分类</label>
+           <label className="text-[11px] text-slate-500 dark:text-slate-400 mb-2 block">添加新分类</label>
            <div className="flex flex-col gap-2">
              <div className="flex gap-2">
                  <div className="relative w-32 shrink-0">
@@ -305,7 +305,7 @@ const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({
                  <button 
                     onClick={handleAdd}
                     disabled={!newCatName.trim()}
-                    className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded-lg transition-colors flex items-center"
+                    className="btn-primary disabled:opacity-50 px-4 py-2 rounded-item transition-colors flex items-center"
                  >
                    <Plus size={18} />
                  </button>

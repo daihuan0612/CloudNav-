@@ -324,7 +324,7 @@ const ImportModal: React.FC<ImportModalProps> = ({
                     <button 
                         onClick={executeImport} 
                         disabled={newLinksCount === 0 || importing}
-                        className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors flex items-center gap-2 font-medium"
+                        className="btn-primary px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed rounded-item transition-colors flex items-center gap-2 font-medium"
                     >
                         <Check size={16} /> {importing ? '导入中...' : `确认导入 (${newLinksCount})`}
                     </button>

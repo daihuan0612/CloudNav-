@@ -221,7 +221,7 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
                  <button
                     type="button"
                     onClick={() => fetchIconFromUrl(url)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-colors"
+                    className="btn-primary px-3 py-2 rounded-item text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-colors"
                  >
                     <Wand2 size={14} /> 获取图标
                  </button>
@@ -300,7 +300,7 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
           <div className="pt-2">
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors shadow-lg shadow-blue-500/30"
+              className="btn-primary w-full font-medium py-2 px-4 rounded-full transition-colors"
             >
               保存链接
             </button>

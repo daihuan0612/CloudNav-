@@ -1267,7 +1267,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     <button 
                                         onClick={handleDownloadZip}
                                         disabled={isZipping}
-                                        className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-70 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-xl transition-colors shadow-lg shadow-blue-500/20"
+                                        className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed font-medium py-3 px-4 rounded-full transition-colors"
                                     >
                                         <Package size={20} />
                                         {isZipping ? '打包中...' : `一键下载${localSiteSettings.navTitle || DEFAULT_SITE_TITLE}Pro-浏览器插件`}
@@ -1332,7 +1332,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div className="p-4 border-t border-slate-200 dark:border-slate-700 flex justify-end bg-slate-50 dark:bg-slate-800/50 shrink-0">
                 <button 
                     onClick={handleSave}
-                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20"
+                    className="btn-primary flex items-center gap-2 px-6 py-2 rounded-full font-medium transition-colors"
                 >
                     <Save size={18} /> 保存更改
                 </button>

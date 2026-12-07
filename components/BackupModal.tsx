@@ -179,7 +179,7 @@ const BackupModal: React.FC<BackupModalProps> = ({
                         </button>
                         <button 
                             onClick={handleSaveConfig}
-                            className="px-3 py-1.5 text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 rounded-md transition-colors flex items-center gap-1"
+                            className="btn-primary px-3 py-1.5 text-xs font-medium rounded-item transition-colors flex items-center gap-1"
                         >
                             <Save size={12} /> 保存配置
                         </button>

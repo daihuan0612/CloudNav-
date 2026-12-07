@@ -5,6 +5,60 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ═══════════════════════════════════════════════════════════════════
+   视觉改版（2026-12-07 落地）：A 骨架 + B 皮肤（暖白 / 墨绿 / 衬线标题）
+   两套色阶的变量都在这里定义，tailwind.config.js 只做接线。
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── 墨绿强调族（替原来的 blue / indigo / purple / violet）─────────
+     明暗两套：浅色是"墨绿"，暗色是"提亮的绿"。
+     值写成 RGB 三元组，这样 Tailwind 的 /50 这类透明度修饰符还能用。 */
+  --accent-50: 232 239 233;   /* 浅色：极浅绿底（选中项、提示块） */
+  --accent-100: 223 233 226;
+  --accent-200: 201 218 205;
+  --accent-300: 168 198 176;
+  --accent-400: 127 168 140;
+  --accent-500: 77 107 88;    /* 浅色：图标 / 次级强调 */
+  --accent-600: 44 74 56;     /* 浅色：主色（墨绿 #2c4a38） */
+  --accent-700: 36 57 44;
+  --accent-800: 27 44 33;
+  --accent-900: 20 35 26;
+
+  /* ── 暖中性族（替原来的 slate）────────────────────────────────────
+     刻意做成「明暗通用」的静态梯子：同一个色号在两种模式下都能读。
+     浅色端偏暖（米白），深色端偏冷（墨灰），中段（400/500）两种底色上都够读。
+     深端三个色号直接对应暗色主题的三层底：900=页面底 / 800=卡片底 / 700=抬起的面。 */
+  --surface-50: 253 252 249;  /* #fdfcf9 浅色页面底 */
+  --surface-100: 246 243 237; /* #f6f3ed 浅色侧栏 / 抬起的面 */
+  --surface-200: 237 231 219; /* #ede7db 浅色细线 */
+  --surface-300: 221 213 197; /* #ddd5c5 浅色稍重的线 */
+  --surface-400: 154 157 147; /* #9a9d93 弱化文字（两种底色上都可读） */
+  --surface-500: 112 116 108; /* #70746c 次级文字（浅色下 4.7:1，不弱于原 Tailwind slate-500） */
+  --surface-600: 78 83 76;    /* #4e534c 强文字（浅）/ 小色块（深） */
+  --surface-700: 63 68 61;    /* #3f443d 正文文字（浅）/ 抬起的面（深） */
+  --surface-800: 25 28 33;    /* #191c21 卡片标题（浅）/ 卡片底（深） */
+  --surface-900: 20 22 26;    /* #14161a 页面底（深） */
+  --surface-950: 16 18 22;    /* #101216 暗色侧栏（比页面底再深一档，对应 fusion 稿的 sidebar-bg） */
+
+  /* 衬线标题字体 */
+  --font-serif: Georgia, "Songti SC", "SimSun", "Noto Serif SC", serif;
+}
+
+/* 暗色模式：强调色提亮成"发光的绿"，面与字都用同一套 slate（不用重写） */
+.dark {
+  --accent-50: 29 40 34;
+  --accent-100: 35 48 41;
+  --accent-200: 44 60 51;
+  --accent-300: 111 149 128;
+  --accent-400: 143 191 159;  /* #8fbf9f */
+  --accent-500: 143 191 159;
+  --accent-600: 143 191 159;
+  --accent-700: 111 149 128;
+  --accent-800: 78 105 89;
+  --accent-900: 29 40 34;
+}
+
 /* ---------- 以下原样搬自 index.html 的 <style>（顺序保持在 Tailwind 之后，保证覆盖关系不变） ---------- */
 
 body {
@@ -46,13 +100,17 @@ body {
   background-clip: content-box;
 }
 
-/* 卡片 hover 光晕与上浮 */
+/* 卡片 hover：不再是蓝色发光边，改成暖灰实色边框 + 极轻投影 */
 .card-lift {
-  transition: box-shadow .22s ease, border-color .22s ease;
+  transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
 }
 .card-lift:hover {
-  border-color: #3b82f6;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, .08), 0 6px 12px rgba(15, 23, 42, .04);
+  border-color: #ddd5c5;
+  box-shadow: 0 6px 18px rgba(80, 70, 50, .07);
+}
+.dark .card-lift:hover {
+  border-color: rgba(255, 255, 255, .16);
+  box-shadow: none;
 }
 
 /* 入场动画 */
@@ -64,13 +122,32 @@ body {
   animation: fadeUp .45s cubic-bezier(.4, 0, .2, 1) both;
 }
 
-/* 分类标题渐变竖条 */
-.cat-bar {
-  width: 4px;
-  height: 20px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-  box-shadow: 0 0 12px rgba(99, 102, 241, .35);
+/* 分类标题前面的 6px 小圆点（原来是一根会发光的渐变竖条） */
+.cat-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8aa08c;
+  flex: 0 0 auto;
+}
+
+/* 主按钮：浅色是实心墨绿，暗色降对比成"半透明绿底 + 绿边 + 绿字"
+   （暗色下实心墨绿会糊成一块黑，失去按钮感） */
+.btn-primary {
+  background: #2c4a38;
+  color: #fff;
+}
+.btn-primary:hover {
+  background: #24392c;
+}
+.dark .btn-primary {
+  background: rgba(143, 191, 159, .14);
+  color: #8fbf9f;
+  box-shadow: inset 0 0 0 1px rgba(143, 191, 159, .5);
+}
+.dark .btn-primary:hover {
+  background: rgba(143, 191, 159, .22);
 }
 
 /* 手机上长按卡片 = 右键（App.tsx 里的 handleCardTouchStart）。

@@ -295,7 +295,7 @@ export default function DeadLinkCheckModal({
                     onClick={() => setFilter(f)}
                     className={`px-3 py-1 text-xs rounded-full transition-colors border ${
                       filter === f
-                        ? 'bg-blue-600 text-white border-blue-600'
+                        ? 'bg-blue-600 dark:bg-blue-400/20 text-white dark:text-blue-400 border-blue-600 dark:border-blue-400'
                         : 'text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -364,7 +364,7 @@ export default function DeadLinkCheckModal({
             <button
               onClick={startCheck}
               disabled={links.length === 0}
-              className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors flex items-center gap-2 font-medium"
+              className="btn-primary px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed rounded-item transition-colors flex items-center gap-2 font-medium"
             >
               {phase === 'done' ? <RefreshCw size={15} /> : <Activity size={15} />}
               {phase === 'done' ? '重新检测' : '开始检测'}
