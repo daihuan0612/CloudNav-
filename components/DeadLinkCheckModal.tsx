@@ -118,7 +118,7 @@ export default function DeadLinkCheckModal({
   onDeleteLink,
 }: DeadLinkCheckModalProps) {
   const [phase, setPhase] = useState<'idle' | 'checking' | 'done'>('idle');
-  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [progress, setProgress] = useState({ localDone: 0, localTotal: 0, remoteDone: 0, remoteTotal: 0 });
   const [results, setResults] = useState<Record<string, CheckResult>>({});
   const [filter, setFilter] = useState<'all' | Verdict>('all');
   const [error, setError] = useState('');
@@ -136,10 +136,10 @@ export default function DeadLinkCheckModal({
     if (links.length === 0) return;
     setPhase('checking');
     setError('');
-    // 进度总数 = 本地探测（每条链接一次）+ 海外探测（每个唯一 URL 一次）。
-    // 以前统一按 links.length * 2 算，URL 有重复时进度条永远走不到 100%。
+    // 进度分开记：本地按「链接数」探（重复地址也各探一次），海外按「去重地址数」探。
+    // ⛔ 别再把两者相加当成"链接总数"显示 —— 用户看到 138 条却显示 275，会以为检测重复计数。
     const uniqueUrls = Array.from(new Set(links.map((l) => l.url)));
-    setProgress({ done: 0, total: links.length + uniqueUrls.length });
+    setProgress({ localDone: 0, localTotal: links.length, remoteDone: 0, remoteTotal: uniqueUrls.length });
     const acc: Record<string, CheckResult> = {};
 
     const touch = (url: string, patch: Partial<CheckResult>) => {
@@ -155,7 +155,7 @@ export default function DeadLinkCheckModal({
         const local = await checkLocal(link.url);
         touch(link.url, { local });
         if (cancelledRef.current) return;
-        setProgress((p) => ({ ...p, done: p.done + 1 }));
+        setProgress((p) => ({ ...p, localDone: p.localDone + 1 }));
       },
       LOCAL_CONCURRENCY
     );
@@ -184,7 +184,7 @@ export default function DeadLinkCheckModal({
           }
         }
         if (cancelledRef.current) return;
-        setProgress((p) => ({ ...p, done: p.done + batch.length }));
+        setProgress((p) => ({ ...p, remoteDone: p.remoteDone + batch.length }));
       },
       REMOTE_CONCURRENCY
     );
@@ -250,12 +250,17 @@ export default function DeadLinkCheckModal({
               <Loader2 className="animate-spin w-8 h-8 text-blue-500" />
               <div className="text-center space-y-2">
                 <p className="font-medium dark:text-white">
-                  正在检测 {progress.done}/{progress.total}
+                  共 {progress.localTotal} 条链接
+                </p>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  本地网络已探 {progress.localDone}/{progress.localTotal}
+                  <span className="mx-1.5 text-slate-400">·</span>
+                  海外节点已探 {progress.remoteDone}/{progress.remoteTotal}
                 </p>
                 <div className="w-64 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-blue-500 transition-all duration-300"
-                    style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }}
+                    style={{ width: `${(() => { const t = progress.localTotal + progress.remoteTotal; return t ? ((progress.localDone + progress.remoteDone) / t) * 100 : 0; })()}%` }}
                   />
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
