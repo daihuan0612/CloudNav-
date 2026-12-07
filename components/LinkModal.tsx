@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, Loader2, Pin, AlertTriangle, Wand2, Image as ImageIcon } from 'lucide-react';
 import { LinkItem, Category, AIConfig } from '../types';
-import { getFaviconUrl } from '../utils/favicon';
+import { getFaviconUrl, getIconProxyUrl } from '../utils/favicon';
 import { generateLinkDescription, suggestCategory } from '../services/geminiService';
 
 interface LinkModalProps {
@@ -66,8 +66,12 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
             normalizedUrl = 'https://' + targetUrl;
         }
         
-        // 直抓站点 favicon.ico（国内网络可用，无需第三方服务）
-        const newIcon = getFaviconUrl(normalizedUrl);
+        // 走自家的图标代理（服务端抓 + 解析 <link rel=icon> + 7 天边缘缓存），拿到的是真·高清图标。
+        // 以前这里直接拼 /favicon.ico：很多站那个地址是 404 / 返回 HTML / 只有 16px，
+        // 存下来就成了"模糊图标"，看着像没刷新。代理抓不到时仍保留 /favicon.ico 作兜底。
+        const normalized = new URL(normalizedUrl, 'https://placeholder.invalid');
+        const proxied = getIconProxyUrl(normalized.toString());
+        const newIcon = proxied || getFaviconUrl(normalizedUrl);
         
         setIconUrl(newIcon);
       } catch (e) {

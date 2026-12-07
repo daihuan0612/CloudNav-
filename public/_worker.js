@@ -572,7 +572,7 @@ const ICON_FETCH_TIMEOUT_MS = 10000; // 抓图标本体（有的站 favicon.svg 
 const ICON_TOTAL_BUDGET_MS = 15000;  // 整个接口的总预算
 const ICON_MAX_BYTES = 2 * 1024 * 1024; // 2MB 兜底（实测有站把 /pwa.png 做成 649KB）
 const ICON_NICE_BYTES = 200 * 1024;     // 优先挑小于这个的：卡片只显示 24~48px，别为它下 600KB
-const ICON_MAX_TRIES = 3;
+const ICON_MAX_TRIES = 5;   // 补了常见固定路径兜底，尝试次数跟着放宽（总预算 15 秒兜着）
 const ICON_CACHE_SECONDS = 7 * 24 * 3600;
 const ICON_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
@@ -689,7 +689,16 @@ async function apiIcon(request, env, ctx) {
 
   const deadline = Date.now() + ICON_TOTAL_BUDGET_MS;
 
-  // 候选顺序：/favicon.ico 快路径 → 首页里声明的图标（同域、小尺寸优先）
+  // 候选顺序：/favicon.ico 快路径 → 首页里声明的图标（同域、小尺寸优先）→ 常见固定路径兜底
+  // 补常见路径的原因：很多站根本不写 <link rel=icon>，只有 /apple-touch-icon.png
+  // （尤其国外站和老站），只靠 HTML 解析会抓空，结果前端只能退回"首字母"，看着像人家没图标。
+  const COMMON_ICON_PATHS = [
+    '/apple-touch-icon.png',
+    '/apple-touch-icon-precomposed.png',
+    '/icon.png',
+    '/favicon.png',
+    '/logo.png',
+  ];
   const candidates = [`https://${rawHost}/favicon.ico`];
 
   // ① 快路径：/favicon.ico 本身是图片就直接用
@@ -714,6 +723,8 @@ async function apiIcon(request, env, ctx) {
   }
 
   // ③ 依次试候选，挑到"够小"的就停；否则保留见过的最小一张
+  // 常见固定路径排在声明图标之后：声明的是站点自己认的图标，优先级更高。
+  candidates.push(...COMMON_ICON_PATHS.map((p) => `https://${rawHost}${p}`));
   let tries = best ? 1 : 0;
   for (const candidate of candidates.slice(1)) {
     if (tries >= ICON_MAX_TRIES || Date.now() > deadline) break;

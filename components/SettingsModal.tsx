@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Save, Bot, Key, Globe, Sparkles, PauseCircle, Wrench, Box, Copy, Check, List, GripVertical, Filter, LayoutTemplate, RefreshCw, Info, Download, Sidebar, Keyboard, MousePointerClick, AlertTriangle, Package, Zap, Menu, Eye, EyeOff } from 'lucide-react';
 import { AIConfig, LinkItem, Category, SiteSettings, DEFAULT_SITE_TITLE } from '../types';
 import { generateLinkDescription } from '../services/geminiService';
-import { handleIconError, handleIconLoad, getInitialIconSrc } from '../utils/favicon';
+import { handleIconError, handleIconLoad, getInitialIconSrc, getIconProxyUrl } from '../utils/favicon';
 import JSZip from 'jszip';
 
 interface SettingsModalProps {
@@ -66,6 +66,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     isOpen, onClose, config, siteSettings, onSave, links, categories, onUpdateLinks 
 }) => {
   const [activeTab, setActiveTab] = useState<'site' | 'ai' | 'tools' | 'links'>('site');
+  // 一键刷新全部图标（只改写 icon 字段，不联网，瞬间完成）
+  const [iconRefreshMsg, setIconRefreshMsg] = useState('');
+  const [iconRefreshing, setIconRefreshing] = useState(false);
   const [localConfig, setLocalConfig] = useState<AIConfig>(config);
   
   const [localSiteSettings, setLocalSiteSettings] = useState<SiteSettings>(() => ({
@@ -259,6 +262,45 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleDragEnd = () => {
       setDraggedId(null);
       setDraftOrder(null);
+  };
+
+  /**
+   * 一键刷新全部图标。
+   *
+   * 老数据里的 icon 有两种坑：
+   *   ① 第三方小图（faviconextractor / gstatic 的 16~32px），撑到 48px 就是糊的；
+   *   ② 站点自己的 /favicon.ico，很多站那个地址是 404、返回 HTML、或者只有 16px。
+   * 两种都是"存下来直接用"，绕过了自家的图标代理。
+   *
+   * 这里统一改写成代理地址 `/api/icon?host=…`：服务端会解析 <link rel=icon>、挑同域且尺寸合适的真图，
+   * 结果进 Cloudflare 边缘缓存 7 天 —— 渲染时本来该走的就是这条路。只改写字段，不发请求，瞬间完成。
+   */
+  const handleRefreshAllIcons = () => {
+      if (iconRefreshing) return;
+      setIconRefreshing(true);
+      setIconRefreshMsg('');
+      try {
+          const base = draftOrder ?? links;
+          let changed = 0, same = 0, skipped = 0;
+          const next = base.map((l) => {
+              const proxy = getIconProxyUrl(l.url);
+              if (!proxy) { skipped++; return l; }
+              if ((l.icon || '') === proxy) { same++; return l; }
+              changed++;
+              return { ...l, icon: proxy };
+          });
+          if (changed > 0) onUpdateLinks(next);
+          setIconRefreshMsg(
+              `已刷新 ${changed} 条` +
+              (same ? `，原本就是最新 ${same} 条` : '') +
+              (skipped ? `，地址无效跳过 ${skipped} 条` : '') +
+              (changed ? '；刷新页面即可看到新图标' : '')
+          );
+      } catch (e) {
+          setIconRefreshMsg('刷新失败：' + String((e as Error)?.message || e));
+      } finally {
+          setIconRefreshing(false);
+      }
   };
 
   const filteredLinks = useMemo(() => {
@@ -1121,6 +1163,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 ))}
                             </select>
                             <span className="text-xs text-slate-400 ml-auto">拖拽调整顺序</span>
+                        </div>
+
+                        {/* 一键刷新全部图标（把 icon 统一换成自家代理，解决"模糊 / 明明有图标却显示首字母"） */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <button
+                                onClick={handleRefreshAllIcons}
+                                disabled={iconRefreshing || links.length === 0}
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                title="把每条链接的图标都换成自家图标代理（服务端抓真图标 + 7 天缓存），老的低清图标会被替换"
+                            >
+                                <RefreshCw size={13} className={iconRefreshing ? 'animate-spin' : ''} />
+                                {iconRefreshing ? '刷新中…' : '一键刷新全部图标'}
+                            </button>
+                            {iconRefreshMsg && (
+                                <span className="text-xs text-slate-500 dark:text-slate-400">{iconRefreshMsg}</span>
+                            )}
                         </div>
                         
                         <div className="flex-1 overflow-y-auto space-y-2 pr-2">
