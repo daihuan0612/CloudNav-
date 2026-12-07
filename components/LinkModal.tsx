@@ -254,6 +254,21 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
              </div>
              
              {/* Checkbox */}
+             {/* 说明：字段里是本站代理地址时容易误会成"原站地址被截断了"，明确说清它是什么、指向哪 */}
+             {(() => {
+                const hostMatch = /^\/api\/icon\?host=([^&]+)/.exec(iconUrl || '');
+                const urlMatch = /^\/api\/icon\?url=([^&]+)/.exec(iconUrl || '');
+                const target = hostMatch ? decodeURIComponent(hostMatch[1]) : '';
+                const rawTarget = urlMatch ? decodeURIComponent(urlMatch[1]) : '';
+                if (!target && !rawTarget) return null;
+                return (
+                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                     这是本项目的图标代理地址（不是原站地址、也没有被截断）：服务端去
+                     <code className="mx-1 px-1 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">{target || rawTarget}</code>
+                     取图标并缓存 7 天，国内网络下比直接填原站地址更稳。想换成别的图，直接把这个字段改成任意图片直链即可。
+                   </p>
+                );
+             })()}
              {iconUrl && previewFailed && (
                 <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
                     这个图标地址取不到图，站点自己的图标也没找到。手填地址请确认它是个能直接打开的图片链接
