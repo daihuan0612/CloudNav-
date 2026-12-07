@@ -113,6 +113,18 @@ body {
   box-shadow: none;
 }
 
+/* 图标容器：拿到真图标后去掉浅绿底块
+   原因：有些站图标是圆形的、或自带透明留白，铺在方块底色上会露出四角，很难看。
+   （`has-favicon` 由 utils/favicon.ts 的 handleIconLoad 打；抓不到图标时会被移除，
+   露出「首字母 + 底块」的老样子。） */
+.favicon-tile.has-favicon {
+  background-color: transparent !important;
+}
+/* 真图标可能是带透明区的 PNG/SVG，后面那个大写首字母会透出来 —— 有图时藏掉它 */
+.favicon-tile.has-favicon .favicon-fallback-char {
+  display: none;
+}
+
 /* 入场动画 */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }

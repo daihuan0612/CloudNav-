@@ -106,8 +106,10 @@ const sameUrl = (a: string, b: string): boolean => {
 /** 走到最后一跳了：藏掉图片，露出首字母 */
 const showFallbackChar = (img: HTMLImageElement, fallbackText?: string) => {
   img.style.display = 'none';
-  if (!fallbackText) return;
   const parent = img.parentElement;
+  // 没图标 ⇒ 底块要回来（首字母得有个底才好看）
+  parent?.classList.remove('has-favicon');
+  if (!fallbackText) return;
   if (parent && !parent.querySelector('.favicon-fallback-char')) {
     const span = document.createElement('span');
     span.className = 'favicon-fallback-char';
@@ -127,7 +129,11 @@ export const handleIconLoad = (e: { currentTarget: HTMLImageElement }, fallbackT
   const src = img.getAttribute('src') || '';
   if (src.includes('favicon.im/') && img.naturalWidth === 150 && img.naturalHeight === 150) {
     showFallbackChar(img, fallbackText);
+    return;
   }
+  // 真图加载成功 ⇒ 给容器打标记，让 CSS 把底块（浅绿方块）去掉。
+  // 原因：有些站图标是圆形 / 带透明留白，铺在底色上会露出四个角，很难看。
+  img.parentElement?.classList.add('has-favicon');
 };
 
 /**

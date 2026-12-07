@@ -1003,7 +1003,7 @@ function App() {
         >
             {/* hover 只改边框色（.card-lift），定稿取消了渐变盖层 */}
             {/* 图标：实色暖灰底 + 墨绿字（原来是白→蓝渐变块） */}
-            <div className="relative w-8 h-8 sm:w-12 sm:h-12 text-xs sm:text-lg rounded-ico bg-blue-50 dark:bg-slate-700/50 text-blue-500 dark:text-blue-400 flex items-center justify-center font-bold uppercase shrink-0 overflow-hidden">
+            <div className="relative w-8 h-8 sm:w-12 sm:h-12 text-xs sm:text-lg rounded-ico favicon-tile bg-blue-50 dark:bg-slate-700/50 text-blue-500 dark:text-blue-400 flex items-center justify-center font-bold uppercase shrink-0 overflow-hidden">
                 {iconDisplay}
             </div>
             {/* 桌面固定「标题 + 描述」两行；手机两列小卡只留标题（描述 hidden sm:block）。
