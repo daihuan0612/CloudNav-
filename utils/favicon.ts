@@ -113,6 +113,18 @@ export const iconCandidates = (linkUrl: string, storedIcon?: string): string[] =
   } else if (stored && !isThirdPartyIcon(stored) && !isPlainFaviconIco(stored, host)) {
     push(customIconProxy(stored));
     push(stored);
+    // 用户填的是「某个站的 /favicon.ico」，但那个地址常常根本不存在
+    // （2026-12-07 实例：xst.us.ci 的 /favicon.ico 是 404 HTML，真图标在 /icon.png，
+    //  只有读首页的 <link rel=icon> 才拿得到）⇒ 顺手把"按这个站找图标"也排进去，
+    //  抓不到就自动落到它，用户不用知道 /favicon.ico 与 /icon.png 的区别。
+    try {
+      const u = new URL(stored);
+      if (/\/favicon\.ico$/i.test(u.pathname) && u.hostname !== host) {
+        push(getIconProxyUrl('https://' + u.hostname + '/'));
+      }
+    } catch {
+      // stored 不是合法绝对地址（理论上进不来），忽略
+    }
   }
 
   push(getIconProxyUrl(linkUrl));

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, Sparkles, Loader2, Pin, AlertTriangle, Wand2, Image as ImageIcon } from 'lucide-react';
 import { LinkItem, Category, AIConfig } from '../types';
 import { getFaviconUrl, getIconProxyUrl, iconCandidates } from '../utils/favicon';
@@ -60,12 +60,16 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
   }, [isOpen, initialData, prefillData, categories]);
 
   /**
-   * 预览显示的就是"卡片上真正会显示的那张图"= 降级链第一项。
-   * 以前预览用的是输入框原值（`<img src={iconUrl}>`）：手填的 http 地址在 https 页面里会被
-   * 浏览器按混合内容拦掉，预览是空的，用户以为"填了没用"。
+   * 预览显示的就是"卡片上真正会显示的那张图"，而且**顺着整条降级链走**：
+   * 一张失败就换下一张，全部失败才提示。
+   * 以前预览只拿一个地址（先是输入框原值、后来是链首）：那份地址常是"某站的 /favicon.ico"，
+   * 很多站那个文件根本不存在（真图标在 /icon.png，得读首页声明才拿得到），于是明明卡片能显示，
+   * 弹窗里却报"抓不到"，用户一脸问号（2026-12-07 实例：xst.us.ci）。
    */
-  const previewSrc = iconCandidates(url, iconUrl)[0] || '';
-  useEffect(() => { setPreviewFailed(false); }, [previewSrc]);
+  const iconChain = useMemo(() => iconCandidates(url, iconUrl), [url, iconUrl]);
+  const [chainIdx, setChainIdx] = useState(0);
+  useEffect(() => { setChainIdx(0); setPreviewFailed(false); }, [iconChain]);
+  const previewSrc = iconChain[chainIdx] || '';
 
   // Logic to fetch icon
   const fetchIconFromUrl = (targetUrl: string) => {
@@ -218,10 +222,12 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
                          <img 
                             src={previewSrc} 
                             className="w-full h-full object-contain"
-                            // 用 visibility 而不是 display：以前一旦某张图加载失败就把 display 设成 none，
-                            // 之后改成正确的图标地址预览也永远是空的（内联样式 React 不会帮你恢复）
-                            onError={(e) => {e.currentTarget.style.visibility='hidden'; setPreviewFailed(true);}}
-                            onLoad={(e) => {e.currentTarget.style.visibility='visible'; setPreviewFailed(false);}}
+                            onError={() => {
+                                // 这张不行就换链上的下一张；走完整条链才认定"抓不到"
+                                if (chainIdx + 1 < iconChain.length) setChainIdx(chainIdx + 1);
+                                else setPreviewFailed(true);
+                            }}
+                            onLoad={() => setPreviewFailed(false)}
                          />
                     ) : (
                         <ImageIcon size={18} className="text-slate-400"/>
@@ -250,8 +256,8 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
              {/* Checkbox */}
              {iconUrl && previewFailed && (
                 <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                    这个地址抓不到图。常见原因：图片不存在(404) / http 链接被 https 页面拦 / 目标站开了防盗链。
-                    换成 https 的图片直链一般就好了。
+                    这个图标地址取不到图，站点自己的图标也没找到。手填地址请确认它是个能直接打开的图片链接
+                    （很多站的 /favicon.ico 其实是 404，真图标在 /icon.png 之类的位置）；想用站点自己的图标，点右边「获取图标」。
                 </p>
              )}
              <div className="mt-2 flex items-center gap-2">
