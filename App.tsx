@@ -959,7 +959,7 @@ function App() {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="absolute inset-0 m-auto w-5 h-5 sm:w-6 sm:h-6 object-contain"
+                    className="absolute inset-0 m-auto w-[70%] h-[70%] object-contain"
                     onLoad={(e) => handleIconLoad(e, link.title)}
                     onError={(e) => handleIconError(e, link.url, link.title)}
                  />
