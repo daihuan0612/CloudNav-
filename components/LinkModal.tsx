@@ -75,9 +75,11 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
   const fetchIconFromUrl = (targetUrl: string) => {
       if (!targetUrl) return;
       try {
-        let normalizedUrl = targetUrl;
-        if (!targetUrl.startsWith('http')) {
-            normalizedUrl = 'https://' + targetUrl;
+        // 粘贴来的地址常带尾随空格/换行：不先 trim 会拼出带空格的 URL，取图标必失败
+        const cleaned = targetUrl.trim();
+        let normalizedUrl = cleaned;
+        if (!cleaned.startsWith('http')) {
+            normalizedUrl = 'https://' + cleaned;
         }
         
         // 走自家的图标代理（服务端抓 + 解析 <link rel=icon> + 7 天边缘缓存），拿到的是真·高清图标。
@@ -96,10 +98,19 @@ const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSave, categori
   const handleUrlBlur = () => {
       if (!url) return;
       
-      let normalizedUrl = url;
-      if (!url.startsWith('http')) {
-          normalizedUrl = 'https://' + url;
+      const cleanedUrl = url.trim();
+      // 全是空白：清空并返回，别拼成一个没 host 的 "https://"
+      if (!cleanedUrl) {
+          setUrl('');
+          return;
+      }
+      let normalizedUrl = cleanedUrl;
+      if (!cleanedUrl.startsWith('http')) {
+          normalizedUrl = 'https://' + cleanedUrl;
           setUrl(normalizedUrl);
+      } else if (cleanedUrl !== url) {
+          // 只多了首尾空白：就地清掉，别把它存进书签
+          setUrl(cleanedUrl);
       }
 
       // 1. Check Duplicate

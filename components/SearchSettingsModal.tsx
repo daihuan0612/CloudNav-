@@ -32,8 +32,11 @@ const SearchSettingsModal: React.FC<SearchSettingsModalProps> = ({
   const handleAdd = () => {
     if (!newName || !newUrl) return;
     
-    // 简单的 URL 校验
-    let formattedUrl = newUrl;
+    // 简单的 URL 校验：先去掉首尾空白 —— 从聊天窗口/教程里复制地址经常带一个看不见的
+    // 尾随空格或换行，存进去以后搜索会拼出 "…/?q=%20…"，看着配置全对却一直"连不上"
+    let formattedUrl = (newUrl || '').trim();
+    // trim 完可能变空串（只 paste 了空格/换行）⇒ 直接不保存，别存成 "https://"
+    if (!formattedUrl) return;
     if (!formattedUrl.startsWith('http')) {
         formattedUrl = 'https://' + formattedUrl;
     }
@@ -65,9 +68,13 @@ const SearchSettingsModal: React.FC<SearchSettingsModalProps> = ({
   const fetchIconFromUrl = (targetUrl: string) => {
       if (!targetUrl) return;
       try {
-        let normalizedUrl = targetUrl;
-        if (!targetUrl.startsWith('http')) {
-            normalizedUrl = 'https://' + targetUrl;
+        // 判断和拼接都必须用 trim 后的值（之前第一行 trim 了、下面还在用原始 targetUrl，
+        // 于是 " example.com " 被拼成 "https:// example.com "，解析失败、图标静默不显示）
+        const cleaned = (targetUrl || '').trim();
+        if (!cleaned) return;
+        let normalizedUrl = cleaned;
+        if (!normalizedUrl.startsWith('http')) {
+            normalizedUrl = 'https://' + normalizedUrl;
         }
         
         // 只借 URL 解析做一次合法性校验（非法地址直接放弃）；

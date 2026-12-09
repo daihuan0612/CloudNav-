@@ -146,12 +146,27 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleSiteChange = (key: keyof SiteSettings, value: string) => {
     setLocalSiteSettings(prev => {
         const next = { ...prev, [key]: value };
+        // 「网站标题」就是浏览器标签页那一栏：改它时把「导航栏标题」一起带上，
+        // 除非用户之前单独设过导航栏标题 —— 否则会出现"标签页叫 A、侧栏还叫 B"。
+        if (key === 'title' && (!prev.navTitle || prev.navTitle === prev.title)) {
+            next.navTitle = value;
+        }
         return next;
     });
   };
 
   const handleSave = () => {
-    onSave(localConfig, localSiteSettings);
+    // 保存前统一去掉首尾空白：从聊天记录/教程里复制 API 地址和 Key 经常带一个看不见的
+    // 尾随空格，存进去以后拼出来的请求地址就多一段空白 ⇒ 配置全对却一直"连不上"
+    onSave(
+      {
+        ...localConfig,
+        baseUrl: (localConfig.baseUrl || '').trim(),
+        apiKey: (localConfig.apiKey || '').trim(),
+        model: (localConfig.model || '').trim(),
+      },
+      localSiteSettings
+    );
     onClose();
   };
 

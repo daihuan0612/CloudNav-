@@ -30,6 +30,17 @@
  * 且前提是攻击者已经能在本机跑页面。这是刻意取舍，不是漏判。 */
 const LOCAL_ORIGIN_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
 
+/* 浏览器扩展的 origin 不是 http(s)：Chrome/Edge 是 chrome-extension://<id>、
+ * Firefox 是 moz-extension://<uuid>、Safari 是 safari-web-extension://。
+ * 「一键下载插件」生成的那个扩展要靠跨域 fetch 调 /api/link 与 /api/storage，
+ * 而扩展 id 每个用户都不一样（装在哪台机器就是哪个 id）⇒ 只能按 scheme 放行，写死 id 没法给别人复用。
+ *
+ * 这是 2026-12-04 收窄 CORS 时漏掉的一环：当时只放行同源 + 本地，
+ *   结果插件"能装上、点保存没反应"（预检拿不到 Allow-Origin，浏览器直接把请求拦掉）。
+ *   代价：用户装着的任何扩展都能发请求 —— 但它仍要带 x-auth-password（生成插件时已内置），
+ *   比上游的 `*`（任何网页都能发、还能读）已经窄得多。 */
+const EXTENSION_ORIGIN_SCHEMES = ['chrome-extension:', 'moz-extension:', 'safari-web-extension:', 'safari-extension:'];
+
 const isAllowedOrigin = (origin, requestUrl) => {
   if (!origin) return false;
   let u;
@@ -38,6 +49,7 @@ const isAllowedOrigin = (origin, requestUrl) => {
   } catch {
     return false;
   }
+  if (EXTENSION_ORIGIN_SCHEMES.includes(u.protocol)) return true;
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
   const host = u.hostname.toLowerCase();
   if (LOCAL_ORIGIN_HOSTS.includes(host)) return true;

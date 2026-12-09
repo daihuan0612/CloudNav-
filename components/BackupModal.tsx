@@ -39,19 +39,27 @@ const BackupModal: React.FC<BackupModalProps> = ({
     }
   }, [isOpen, webDavConfig]);
 
-  const handleTestConnection = async () => {
+  const handleTestConnection = async (cfg = config) => {
     setIsTesting(true);
     setTestResult(null);
-    const success = await checkWebDavConnection(config);
+    const success = await checkWebDavConnection(cfg);
     setTestResult(success ? 'success' : 'fail');
     setIsTesting(false);
   };
 
   const handleSaveConfig = () => {
-    onSaveWebDavConfig(config);
-    // Automatically test upon save if enabled
-    if (config.enabled) {
-        handleTestConnection();
+    // 地址/用户名先 trim：从网盘后台复制过来常带尾随空格，worker 虽然也会 trim 地址，
+    // 但存进云端的值带着空白 ⇒ 下次打开设置看得见、测起来又对不上
+    const cleaned = {
+      ...config,
+      url: (config.url || '').trim(),
+      username: (config.username || '').trim(),
+    };
+    setConfig(cleaned);
+    onSaveWebDavConfig(cleaned);
+    // Automatically test upon save if enabled（用刚清过的值测，别用还没来得及更新的 state）
+    if (cleaned.enabled) {
+        handleTestConnection(cleaned);
     }
   };
 

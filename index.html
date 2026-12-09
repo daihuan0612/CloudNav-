@@ -8,10 +8,12 @@
     <!-- 站点图标：内联 SVG（以前指向 https://lucide.dev/favicon.ico，境外站加载不上就变成空白标签页图标） -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c4a38'/%3E%3Cpath d='M16 7.5l6.5 17L16 20.2l-6.5 4.3z' fill='%23fff'/%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>小苹果导航</title>
+    <!-- 标题不写死站名：这里只是"还没读到站点设置"时的中性默认值；
+         真实标题来自「设置 → 网站标题」，下面这段内联脚本会在首屏就地覆盖 -->
+    <title>CloudNav</title>
     <script>
       // 尽早应用站点自定义名称/图标：读取本地缓存，让「解锁界面」和「加载瞬间」也显示自定义名
-      // 说明：没解锁过的全新浏览器没有缓存，此时显示上方默认名（有意为之，避免把站名对外公开）
+      // 说明：没解锁过的全新浏览器没有缓存，此时显示上方中性默认名（有意为之 —— 不把站名对外公开）
       (function () {
         try {
           var raw = localStorage.getItem('cloudnav_site_settings');
